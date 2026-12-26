@@ -14,8 +14,11 @@ mana the fight regenerated and how much mana you had before and after.
 
 ## What it does
 
-- Turns itself on only for a **Priest** with **Litany of Light** (1/2 or 2/2) in the active talents
-  (rank 1 = 5% mana back, rank 2 = 10%).
+- Runs for **Priests** only (other classes: off). Inside that, **Litany of Light** (1/2 or 2/2, rank 1 = 5%,
+  rank 2 = 10% mana back) switches the **mana saving** on: the streak, the mana saved and its records. Without
+  the talent the addon still tracks and shows everything that does not need it — the last heal, the live mana
+  change, mana before/after combat, the healing breakdown and the mana regen — and the report drops the
+  MAX STREAK / MANA SAVED columns.
 - Tracks the last healing spell cast — the talent's "previous heal" (ranks of one spell count as the same spell).
 - **While in combat** it shows:
   - the **live mana change** since the fight started (`-13%` in red, `+4%` in green), with the mana % you
@@ -136,6 +139,11 @@ combat ends, and the difference is shown next to it: green `(+N%)` when mana wen
 down.
 
 ## FAQ
+
+**Do I need Litany of Light for the addon to work?**
+No. Any Priest gets the last heal, the live mana change, the healing breakdown, the mana regen and the mana
+before/after lines. Only the streak, the mana saved and the records need the talent; without it the HUD shows
+`no Litany of Light` and counts your heals instead.
 
 **Why is "In 5s rule (casting)" 0?**
 Because with 0 points in Meditation (and no MP5 gear) the game does not regenerate any mana in the 5 seconds

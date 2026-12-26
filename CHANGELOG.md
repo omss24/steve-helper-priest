@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.7.0
+
+- Talent gate refactored: the addon now runs for **any Priest**; Litany of Light only switches the mana saving on.
+  Without the talent the addon still shows the last heal, the live mana change in combat, the between-pulls
+  panel, mana before/after, the healing breakdown and the mana regen.
+- HUD without the talent: `no Litany of Light` in the corner, `Heals cast: N` instead of mana saved, no
+  discount text or record line.
+- Report without the talent: MAX STREAK / MANA SAVED columns and the record footers are hidden, a
+  `Litany of Light not learned` note replaces them; the rest of the report is unchanged.
+- Learning / dropping the talent says so in chat and switches the HUD live; dropping it clears the fight's
+  streak and mana saved. Demo `/sph demo` still needs the talent.
+- Still off for non-Priests.
+
 ## 1.6.0
 
 - In-combat HUD: the streak is gone from the live panel (it is still tracked, saved in the records and shown

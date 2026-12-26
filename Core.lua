@@ -148,29 +148,42 @@ local function EndCombat()
 	local db = ns.db
 	local data
 	if state.casts > 0 and db then
-		local newStreak = state.maxStreak > db.bestStreak
-		local newMana = state.manaSaved > db.bestMana
-		if newStreak then
-			db.bestStreak = state.maxStreak
+		local hasTalent = (state.pct or 0) > 0
+		if hasTalent then
+			local newStreak = state.maxStreak > db.bestStreak
+			local newMana = state.manaSaved > db.bestMana
+			if newStreak then
+				db.bestStreak = state.maxStreak
+			end
+			if newMana then
+				db.bestMana = state.manaSaved
+			end
+			db.totalMana = db.totalMana + state.manaSaved
+			db.combats = db.combats + 1
+			data = {
+				hasTalent = true,
+				maxStreak = state.maxStreak,
+				manaSaved = state.manaSaved,
+				casts = state.casts,
+				discounts = state.discounts,
+				newStreak = newStreak and state.maxStreak > 0,
+				newMana = newMana and state.manaSaved > 0,
+				bestStreak = db.bestStreak,
+				bestMana = db.bestMana,
+				totalMana = db.totalMana,
+				fights = db.combats,
+			}
+		else
+			-- no talent: the report shows what does not need mana saving
+			data = {
+				hasTalent = false,
+				casts = state.casts,
+				bestStreak = db.bestStreak,
+				bestMana = db.bestMana,
+				totalMana = db.totalMana,
+				fights = db.combats,
+			}
 		end
-		if newMana then
-			db.bestMana = state.manaSaved
-		end
-		db.totalMana = db.totalMana + state.manaSaved
-		db.combats = db.combats + 1
-
-		data = {
-			maxStreak = state.maxStreak,
-			manaSaved = state.manaSaved,
-			casts = state.casts,
-			discounts = state.discounts,
-			newStreak = newStreak and state.maxStreak > 0,
-			newMana = newMana and state.manaSaved > 0,
-			bestStreak = db.bestStreak,
-			bestMana = db.bestMana,
-			totalMana = db.totalMana,
-			fights = db.combats,
-		}
 
 		state.manaAfter = ManaPercent()
 		if state.manaBefore and state.manaAfter then
@@ -252,18 +265,25 @@ local function ApplyGate(silent)
 		return -- talent data not readable yet; keep the state we had
 	end
 
-	local enabled = points >= 1 and points <= ns.MAX_LITANY_POINTS
+	-- Every Priest runs the addon. The talent only adds the mana saving (streak
+	-- and mana saved); without it the last heal, the live mana change, the
+	-- healing breakdown and the regen are all still tracked and shown.
 	local was = state.enabled
+	local wasPct = state.pct or 0
 	state.points = points
 	state.pct = ns.LitanyPercent(points)
-	state.enabled = enabled
+	state.enabled = true
 
-	if enabled and not was then
+	if not was then
 		if ns.UI then
 			ns.UI.Create()
 		end
 		if not silent then
-			Print(("On - Litany of Light %d/%d (%d%% mana back)."):format(points, ns.MAX_LITANY_POINTS, state.pct))
+			if state.pct > 0 then
+				Print(("On - Litany of Light %d/%d (%d%% mana back)."):format(points, ns.MAX_LITANY_POINTS, state.pct))
+			else
+				Print("On - Litany of Light not learned, tracking heals and mana only.")
+			end
 		end
 		if UnitAffectingCombat("player") then
 			state.inCombat = false
@@ -272,19 +292,22 @@ local function ApplyGate(silent)
 		if ns.UI then
 			ns.UI.UpdateHud()
 		end
-	elseif was and not enabled then
-		state.inCombat = false
-		ResetCombatStats()
-		if ns.Regen then
-			ns.Regen.Cancel()
-		end
-		if ns.UI then
-			ns.UI.HideAll()
+	elseif state.pct ~= wasPct then
+		if state.pct <= 0 then
+			-- the streak and the mana saved belong to the talent
+			state.streak, state.maxStreak, state.manaSaved, state.discounts = 0, 0, 0, 0
 		end
 		if not silent then
-			Print("Off - Litany of Light is not taken.")
+			if state.pct > 0 then
+				Print(("Litany of Light %d/%d (%d%% mana back)."):format(points, ns.MAX_LITANY_POINTS, state.pct))
+			else
+				Print("Litany of Light not learned - mana saving off, still tracking heals and mana.")
+			end
 		end
-	elseif enabled and ns.UI then
+		if ns.UI then
+			ns.UI.UpdateHud()
+		end
+	elseif ns.UI then
 		ns.UI.UpdateHud()
 	end
 
@@ -316,6 +339,12 @@ local function ApplyHealCast(st, name, cost, now)
 	end
 
 	st.casts = (st.casts or 0) + 1
+	if (st.pct or 0) <= 0 then
+		-- no Litany of Light: the previous-heal tracker runs, nothing to save
+		st.lastKind = nil
+		st.lastGain = 0
+		return applied
+	end
 	if applied then
 		local gain = ns.ManaGain(cost, st.pct)
 		st.lastKind = "discount"
@@ -349,6 +378,12 @@ local function OnHealCast(spellID, sentTo)
 	if not state.inCombat then
 		if ns.UI and ns.UI.UpdateIdleHud then
 			ns.UI.UpdateIdleHud()
+		end
+		return
+	end
+	if (state.pct or 0) <= 0 then
+		if ns.UI and ns.UI.UpdateHud then
+			ns.UI.UpdateHud(state)
 		end
 		return
 	end
@@ -455,7 +490,11 @@ end
 
 local function RunDemo()
 	if not state.enabled then
-		Print("The demo needs the addon on (Priest with Litany of Light).")
+		Print("The demo needs a Priest with Litany of Light.")
+		return
+	end
+	if (state.pct or 0) <= 0 then
+		Print("The demo needs Litany of Light learned (1 or 2 points).")
 		return
 	end
 	if state.inCombat then
@@ -555,7 +594,7 @@ function handlers.ADDON_LOADED(name)
 end
 
 function handlers.PLAYER_LOGIN()
-	ApplyGate(true)
+	ApplyGate(false)
 	C_Timer.After(2, function()
 		ApplyGate(true)
 		RefreshIdleHud()
@@ -630,7 +669,8 @@ function handlers.PLAYER_LOGOUT()
 end
 
 local function onTalentChange()
-	ApplyGate(true)
+	-- not silent: learning or dropping Litany of Light says so once
+	ApplyGate(false)
 end
 handlers.TRAIT_CONFIG_UPDATED = onTalentChange
 handlers.ACTIVE_TALENT_GROUP_CHANGED = onTalentChange
@@ -695,7 +735,9 @@ local function statusText()
 	if not ns.IsPriest() then
 		head = "Off: this character is not a Priest."
 	elseif not state.enabled then
-		head = ("Off: Litany of Light is not taken (%d/%d)."):format(state.points or 0, ns.MAX_LITANY_POINTS or 2)
+		head = "On: waiting for talent data."
+	elseif (state.pct or 0) <= 0 then
+		head = "On (heals only): Litany of Light is not learned."
 	else
 		head = ("On: Litany of Light %d/%d (%d%% mana back)."):format(
 			state.points or 0, ns.MAX_LITANY_POINTS or 2, state.pct or 0)

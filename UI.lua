@@ -31,7 +31,7 @@ local hudFadeIn, hudFadeOut
 local IDLE_H = 76 -- between-fights panel height (same width as the HUD)
 local idle, idleTitle, idleRank, idleLast, idleHint
 
-local summary, summaryTitle
+local summary, summaryTitle, sumNote
 local sumStreakLabel, sumStreakValue, sumStreakBadge
 local sumManaLabel, sumManaValue, sumManaBadge
 local sumDivider
@@ -39,6 +39,9 @@ local sumLines = {}
 local sumFooter, sumFooter2
 local summaryFadeIn, summaryFadeOut
 local summaryToken = 0
+local summaryHasTalent = true -- the frame layout currently applied
+local SUMMARY_NOTE_TOP = 74 -- first line when the streak / mana columns are hidden
+local SUMMARY_NOTE_H = 78
 
 local function setColor(fs, c)
 	fs:SetTextColor(c[1], c[2], c[3])
@@ -318,7 +321,14 @@ function UI.UpdateHud(st)
 	end
 	local db = ns.db or {}
 
-	rankText:SetText(("%d/%d  -  %d%%"):format(st.points or 0, ns.MAX_LITANY_POINTS or 2, st.pct or 0))
+	local hasTalent = (st.pct or 0) > 0
+	if hasTalent then
+		rankText:SetText(("%d/%d  -  %d%%"):format(st.points or 0, ns.MAX_LITANY_POINTS or 2, st.pct or 0))
+		setColor(rankText, GOLD)
+	else
+		rankText:SetText("no Litany of Light")
+		setColor(rankText, MUTED)
+	end
 
 	-- Live mana change since the fight started: the reading is taken fresh for
 	-- the real fight, the demo keeps its own sample value.
@@ -350,6 +360,13 @@ function UI.UpdateHud(st)
 		lastText:SetText("Last heal: " .. st.lastHeal)
 	else
 		lastText:SetText("Last heal: -")
+	end
+
+	if not hasTalent then
+		gainText:SetText("")
+		savedText:SetText(("Heals cast: %d"):format(st.casts or 0))
+		recordText:SetText("")
+		return
 	end
 
 	if st.lastKind == "discount" then
@@ -427,13 +444,28 @@ function UI.UpdateIdleHud(st)
 		return
 	end
 	st = st or ns.state
-	idleRank:SetText(("%d/%d  -  %d%%"):format(st.points or 0, ns.MAX_LITANY_POINTS or 2, st.pct or 0))
+	local hasTalent = (st.pct or 0) > 0
+	if hasTalent then
+		idleRank:SetText(("%d/%d  -  %d%%"):format(st.points or 0, ns.MAX_LITANY_POINTS or 2, st.pct or 0))
+		setColor(idleRank, GOLD)
+	else
+		idleRank:SetText("no Litany of Light")
+		setColor(idleRank, MUTED)
+	end
 	if st.lastHeal then
 		idleLast:SetText("Last heal: " .. st.lastHeal)
-		idleHint:SetText(("Next heal: any different spell = %d%% mana back"):format(st.pct or 0))
+		if hasTalent then
+			idleHint:SetText(("Next heal: any different spell = %d%% mana back"):format(st.pct or 0))
+		else
+			idleHint:SetText("Heal tracking only")
+		end
 	else
 		idleLast:SetText("Last heal: -")
-		idleHint:SetText("Cast a heal to start the bonus")
+		if hasTalent then
+			idleHint:SetText("Cast a heal to start the bonus")
+		else
+			idleHint:SetText("Heal tracking only")
+		end
 	end
 end
 
@@ -473,6 +505,12 @@ local function buildSummary()
 	summaryTitle:SetPoint("TOP", 0, -12)
 	summaryTitle:SetJustifyH("CENTER")
 	summaryTitle:SetText("COMBAT REPORT")
+
+	sumNote = newText(summary, 11, MUTED)
+	sumNote:SetPoint("TOP", 0, -44)
+	sumNote:SetJustifyH("CENTER")
+	sumNote:SetText("Litany of Light not learned")
+	sumNote:Hide()
 
 	sumStreakLabel = newText(summary, 11, MUTED)
 	sumStreakLabel:SetPoint("TOP", -85, -48)
@@ -623,12 +661,13 @@ local function applyBreakdown(b, regen, mana)
 		lines[#lines + 1] = { label = "Outside 5s rule", value = ns.FormatNumber(regen.outer or 0) .. secondsSuffix(regen.outerSeconds) }
 	end
 
+	local lineTop = summaryHasTalent and SUMMARY_LINE_TOP or SUMMARY_NOTE_TOP
 	if #lines == 0 then
 		sumDivider:Hide()
 		for i = 1, SUMMARY_LINE_POOL do
 			sumLines[i]:Hide()
 		end
-		summary:SetSize(SUMMARY_W, SUMMARY_H)
+		summary:SetSize(SUMMARY_W, summaryHasTalent and SUMMARY_H or SUMMARY_NOTE_H)
 		return
 	end
 	while #lines > SUMMARY_LINE_POOL do
@@ -636,8 +675,8 @@ local function applyBreakdown(b, regen, mana)
 	end
 
 	sumDivider:Show()
-	local y = SUMMARY_LINE_TOP
-	local lastTop = SUMMARY_LINE_TOP
+	local y = lineTop
+	local lastTop = lineTop
 	for i = 1, SUMMARY_LINE_POOL do
 		local line = sumLines[i]
 		local item = lines[i]
@@ -676,8 +715,9 @@ local function applyBreakdown(b, regen, mana)
 		end
 	end
 
-	-- The footer sits 32 px above the bottom edge; leave 14 px under the last line.
-	summary:SetSize(SUMMARY_W, lastTop + 70)
+	-- The footer sits 32 px above the bottom edge; leave 14 px under the last line
+	-- (without the footer there is no footer to leave room for).
+	summary:SetSize(SUMMARY_W, lastTop + (summaryHasTalent and 70 or 30))
 end
 
 function UI.ShowSummary(data)
@@ -686,16 +726,44 @@ function UI.ShowSummary(data)
 	local token = summaryToken
 	data = data or {}
 
-	sumStreakValue:SetText(tostring(data.maxStreak or 0))
-	setColor(sumStreakValue, streakColor(data.maxStreak or 0))
-	sumStreakBadge:SetText(data.newStreak and "NEW RECORD!" or "")
+	-- Without Litany of Light there is no streak and no mana saved: the report
+	-- keeps the mana, healing and regen lines and drops the two columns.
+	local hasTalent = data.hasTalent ~= false
+	summaryHasTalent = hasTalent
 
-	sumManaValue:SetText(ns.FormatNumber(data.manaSaved or 0))
-	sumManaBadge:SetText(data.newMana and "NEW RECORD!" or "")
+	if hasTalent then
+		sumStreakValue:SetText(tostring(data.maxStreak or 0))
+		setColor(sumStreakValue, streakColor(data.maxStreak or 0))
+		sumStreakBadge:SetText(data.newStreak and "NEW RECORD!" or "")
 
-	sumFooter:SetText(("Best: %d streak / %s mana"):format(data.bestStreak or 0, ns.FormatNumber(data.bestMana or 0)))
-	sumFooter2:SetText(("Lifetime saved: %s mana in %d fights"):format(
-		ns.FormatNumber(data.totalMana or 0), data.fights or 0))
+		sumManaValue:SetText(ns.FormatNumber(data.manaSaved or 0))
+		sumManaBadge:SetText(data.newMana and "NEW RECORD!" or "")
+
+		sumFooter:SetText(("Best: %d streak / %s mana"):format(data.bestStreak or 0, ns.FormatNumber(data.bestMana or 0)))
+		sumFooter2:SetText(("Lifetime saved: %s mana in %d fights"):format(
+			ns.FormatNumber(data.totalMana or 0), data.fights or 0))
+	else
+		sumFooter:SetText("")
+		sumFooter2:SetText("")
+	end
+
+	local columnWidgets = {
+		sumStreakLabel, sumStreakValue, sumStreakBadge,
+		sumManaLabel, sumManaValue, sumManaBadge,
+		sumFooter, sumFooter2,
+	}
+	for _, w in ipairs(columnWidgets) do
+		if hasTalent then
+			w:Show()
+		else
+			w:Hide()
+		end
+	end
+	if hasTalent then
+		sumNote:Hide()
+	else
+		sumNote:Show()
+	end
 
 	applyBreakdown(data.breakdown, data.regen, data.mana)
 

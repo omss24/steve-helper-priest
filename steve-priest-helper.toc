@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: Steve Priest Helper
-## Notes: Litany of Light helper for Holy Priests: last heal, mana discount, live mana delta in combat, mana saved, records, a between-pulls last-heal panel in dungeons and raids, and a report with max streak, mana before/after combat, the fight's healing breakdown (cast-time, instant, absorbs, overheal) and mana regeneration (in and outside the 5-second rule).
+## Notes: Priest helper for World of Warcraft: Forever: last heal, live mana delta in combat, a between-pulls last-heal panel in dungeons and raids, and a combat report with mana before/after, healing breakdown (cast-time, instant, absorbs, overheal) and mana regen. With the Litany of Light talent it also tracks the mana discount, streak, mana saved and records.
 ## Author: Steve
-## Version: 1.6.0
+## Version: 1.7.0
 ## SavedVariablesPerCharacter: StevePriestHelperDB
 
 Util.lua
