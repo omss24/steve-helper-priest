@@ -1,0 +1,77 @@
+local _, ns = ...
+
+-- Priest healing spells that trigger Litany of Light (WoW Forever 1.60.1),
+-- every rank, with the spell's flat base mana cost from the client data
+-- (talentsforever.com export of the 1.60.1 spellbook).
+--
+-- Ranks of one spell count as the same spell: the talent compares names.
+-- Penance heals allies and hurts enemies; only the friendly cast counts.
+-- Desperate Prayer and Divine Grace cost no mana (base cost 0).
+local HEALS = {
+	["Lesser Heal"] = { { 2050, 30 }, { 2052, 45 }, { 2053, 75 } },
+	["Heal"] = { { 2054, 155 }, { 2055, 205 }, { 6063, 255 }, { 6064, 305 } },
+	["Greater Heal"] = { { 2060, 370 }, { 10963, 455 }, { 10964, 545 }, { 10965, 655 }, { 25314, 710 } },
+	["Flash Heal"] = { { 2061, 125 }, { 9472, 155 }, { 9473, 185 }, { 9474, 215 },
+		{ 10915, 265 }, { 10916, 315 }, { 10917, 380 } },
+	["Renew"] = { { 139, 30 }, { 6074, 65 }, { 6075, 105 }, { 6076, 140 }, { 6077, 170 },
+		{ 6078, 205 }, { 10927, 250 }, { 10928, 305 }, { 10929, 365 }, { 25315, 410 } },
+	["Prayer of Healing"] = { { 596, 410 }, { 996, 560 }, { 10960, 770 }, { 10961, 1030 }, { 25316, 1070 } },
+	["Holy Nova"] = { { 15237, 185 }, { 15430, 290 }, { 15431, 400 }, { 27799, 520 },
+		{ 27800, 635 }, { 27801, 750 } },
+	["Penance"] = { { 402174, 150 }, { 1240720, 220 }, { 1240721, 270 }, { 1316995, 385 } },
+	["Prayer of Mending"] = { { 401859, 210 }, { 1240826, 305 }, { 1240827, 390 } },
+	["Desperate Prayer"] = { { 13908, 0 }, { 19236, 0 }, { 19238, 0 }, { 19240, 0 },
+		{ 19241, 0 }, { 19242, 0 }, { 19243, 0 } },
+	["Divine Grace"] = { { 1277370, 0 }, { 1277371, 0 }, { 1277372, 0 }, { 1277374, 0 },
+		{ 1277376, 0 }, { 1277377, 0 }, { 1277378, 0 } },
+}
+
+local byID = {}
+for name, ranks in pairs(HEALS) do
+	for _, rank in ipairs(ranks) do
+		byID[rank[1]] = { name = name, cost = rank[2] }
+	end
+end
+
+local function atEnemy(sentTo)
+	local hostile = UnitCanAttack("player", "target")
+	if ns.IsHidden(hostile) or not hostile then
+		return false
+	end
+	local targetName = UnitName("target")
+	if sentTo == nil or ns.IsHidden(sentTo) or ns.IsHidden(targetName) then
+		return true
+	end
+	return sentTo == targetName
+end
+
+-- The heal's spell-family name and its base mana cost for a cast success,
+-- or nil when the spell is not a heal that can trigger the talent.
+function ns.HealInfo(spellID, sentTo)
+	if spellID == nil or ns.IsHidden(spellID) then
+		return nil
+	end
+	local info = byID[spellID]
+	if not info then
+		return nil
+	end
+	if info.name == "Penance" and atEnemy(sentTo) then
+		return nil
+	end
+	return info.name, info.cost
+end
+
+-- The heal's spell-family name without a cast context (used by the damage
+-- meter breakdown to label a spell the client has no name for).
+function ns.HealName(spellID)
+	local info = byID[spellID]
+	return info and info.name or nil
+end
+
+-- Mana returned by the talent: floor(base cost * pct / 100), as the server does.
+function ns.ManaGain(baseCost, pct)
+	if not baseCost or baseCost <= 0 or not pct or pct <= 0 then
+		return 0
+	end
+	return math.floor(baseCost * pct / 100 + 1e-9)
+end

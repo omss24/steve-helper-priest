@@ -1,0 +1,17 @@
+# downloads / builds
+*.zip
+*.tar.gz
+release/
+
+# editors / OS
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# WoW runtime files if someone clones it in place
+WTF/
+Cache/
+Logs/
+*.bak

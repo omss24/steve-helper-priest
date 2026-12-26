@@ -1,0 +1,170 @@
+# Steve Priest Helper
+
+![WoW Forever](https://img.shields.io/badge/WoW%20Forever-1.60.1%20(interface%2016001)-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+![Lua](https://img.shields.io/badge/Lua-5.1%20(WoW)-orange)
+
+A Holy Priest companion for **World of Warcraft: Forever** built around the **Litany of Light** talent.
+
+It watches the last heal you cast, tells you whether the talent's mana refund landed, keeps your **streak**
+going, and after every fight shows a **combat report** with the mana you saved, your healing breakdown, the
+mana the fight regenerated and how much mana you had before and after.
+
+![Preview](docs/preview.svg)
+
+## What it does
+
+- Turns itself on only for a **Priest** with **Litany of Light** (1/2 or 2/2) in the active talents
+  (rank 1 = 5% mana back, rank 2 = 10%).
+- Tracks the last healing spell cast — the talent's "previous heal" (ranks of one spell count as the same spell).
+- **While in combat** it shows:
+  - the current **streak** of consecutive discounted heals, and the best streak this fight,
+  - the **last heal** and whether it got the **mana discount** (`+N MANA`, or why not),
+  - the **mana saved** this fight,
+  - your record line.
+  - A `+N MANA` pop rises and fades on every discounted heal; the streak number pulses and changes colour as it
+    grows (3 = green, 6 = blue, 10 = purple, 15 = orange).
+- **After combat** it shows a **combat report** that stays ~12 seconds (click to close sooner):
+  - the fight's **max streak** and **mana saved**, with `NEW RECORD!` badges,
+  - **mana % before combat** and **after combat**, with the difference in green when the fight gained mana and
+    red when it spent it,
+  - the **healing breakdown** from the game's built-in damage meter: total, **cast-time heals**
+    (Heal, Greater Heal, Flash Heal, Prayer of Healing, Penance), **instant heals** (Renew and its ticks,
+    Prayer of Mending, Holy Nova, Desperate Prayer, procs), **shield absorb** (Power Word: Shield and other
+    absorbs), and the **overheal** of each heal row when the client reports it,
+  - the **mana regen** split by the 5-second rule: `In 5s rule (casting)` and `Outside 5s rule`, each with the
+    seconds the fight spent there.
+- Keeps **per-character records**: best streak, best mana saved in one fight, lifetime mana saved, fights.
+- One-line summaries are also printed to chat so the numbers survive the report fading.
+
+## Installation
+
+The addon goes in `World of Warcraft/_forever_/Interface/AddOns/steve-priest-helper/`.
+
+**With git** (updates with `git pull`):
+
+```sh
+cd "World of Warcraft/_forever_/Interface/AddOns"
+git clone https://github.com/omss24/steve-helper-priest.git steve-priest-helper
+```
+
+**With a ZIP**: on GitHub click **Code → Download ZIP**, extract it, rename the folder to `steve-priest-helper`
+and put it in `Interface/AddOns/`.
+
+Then `/reload` in game (or restart the client).
+
+## Commands
+
+| Command | Action |
+| --- | --- |
+| `/sph` | Status and records |
+| `/sph demo` | Preview the HUD and the report out of combat (does not touch records) |
+| `/sph meter` | Show the game's damage meter numbers for the current session (per-spell healing, surplus/overheal) |
+| `/sph regen` | Show your current mana regen rates (outside / inside the 5-second rule) |
+| `/sph reset` | Clear your records |
+| `/sph pos` | Put the window back in its default place |
+
+`/stevepriesthelper` works too. Drag the window to move it.
+
+## Compatibility
+
+| | |
+| --- | --- |
+| Game | World of Warcraft: Forever (Classic+), 1.60.1 |
+| Interface | `16001` |
+| Class | Priest (any spec, the talent lives in the Holy tree) |
+| Other clients (Retail / Classic Era / TBC / WotLK) | Not supported |
+
+## How the talents and numbers work
+
+### Litany of Light
+
+> When you cast a healing spell, gain Mana equal to 5/10% of the base cost of the spell if your previous heal
+> was a different spell.
+
+- The refund is `floor(base cost * percent / 100)`, using the spell's flat base mana cost (all ranks of every
+  healing spell are in `Spells.lua`).
+- Ranks of the same spell are the same spell (the talent compares names).
+- Penance heals allies and hurts enemies — only the friendly cast counts.
+- **Power Word: Shield does not count as a heal**: it does not break a streak and does not start one. So
+  `Renew → Shield → Heal` still gets the discount, while `Renew → Shield → Renew` does not.
+
+### Healing breakdown
+
+Read from the game's built-in damage meter (`C_DamageMeter`): the local player's `HealingDone` session split by
+spell (cast-time vs instant) plus the `Absorbs` session for shields. The built-in **Damage Meter** has to be
+available (the `damageMeterEnabled` setting; `/sph meter` says whether it is) — if it is off or has no data,
+the report simply shows without the healing block, and the next report tries again. The meter can lag a moment
+behind the end of combat, so the block fills in as soon as the data shows up.
+
+Spells are grouped by their cast time from the client spell data; Penance is channelled and has no cast time in
+the spell data, so it is counted as a cast-time heal.
+
+Overheal comes from the meter's per-spell surplus value (`overkillAmount`); it is only shown when the client
+actually reports some.
+
+### Mana regen and the 5-second rule
+
+The report integrates the client's own regeneration rates (`GetManaRegen`, mana per second outside and inside
+the 5-second rule) over the time the fight spent in each state:
+
+- Any spell that **costs mana** (checked with `C_Spell.GetSpellPowerCost`) starts the **5-second rule** when the
+  cast lands; every such cast restarts it. Spells that cost nothing do not.
+- **In 5s rule (casting)**: the rate the client gives for casting — mana per 5 sec from gear/buffs plus the
+  Spirit regeneration **Meditation** lets through (Disc row 3, 3 ranks, 50% at 3/3). With 0 points in
+  Meditation and no MP5 gear this is 0, so the line reads `0`.
+- **Outside 5s rule**: the full Spirit regeneration.
+
+The client's two rates come straight from the server's own regeneration numbers, so they match what the game
+actually regenerates. It is still an estimate from the rates, not a log of every mana change: potions,
+Shadowfiend, Hymn of Hope and the Litany of Light refund are not part of it, and regen while sitting at full
+mana still counts.
+
+### Mana before / after
+
+The **before** value is the mana % the addon last saw out of combat (refreshed every second and right before a
+cast is sent), so it is the mana from before the pull cast was paid for. The **after** value is read when
+combat ends, and the difference is shown next to it: green `(+N%)` when mana went up, red `(-N%)` when it went
+down.
+
+## FAQ
+
+**Why is "In 5s rule (casting)" 0?**
+Because with 0 points in Meditation (and no MP5 gear) the game does not regenerate any mana in the 5 seconds
+after a spell that cost mana — that is exactly what the line is showing.
+
+**I have no healing breakdown in the report.**
+The game's built-in Damage Meter must be enabled (`damageMeterEnabled`). Run `/sph meter` after a fight: it
+shows whether the meter is available and the raw per-spell numbers.
+
+**Does the addon see my other characters' data or send anything anywhere?**
+No. Everything is local, per character (`StevePriestHelperDB` saved variables), and the addon only reads your
+own numbers.
+
+**Where are my records saved?**
+`WTF/Account/<account>/<realm>/<character>/SavedVariables/StevePriestHelperDB.lua`.
+
+**Why is my streak broken after two Renews?**
+The talent only pays when the previous heal was a *different* spell. Alternate your heals (Renew → Flash Heal →
+Renew …) to keep the streak.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `steve-priest-helper.toc` | Addon manifest (interface 16001, saved variables, load order) |
+| `Core.lua` | Events, gate, streak and mana tracking, records, commands, demo |
+| `Talent.lua` | Class / talent / point check (modern `C_Traits` tree, ignores uncommitted preview points) |
+| `Spells.lua` | Every healing spell and rank with the 1.60.1 base mana cost |
+| `Meter.lua` | Reads the built-in damage meter (`C_DamageMeter`) for the healing breakdown |
+| `Regen.lua` | Tracks the 5-second rule and the mana the fight regenerated |
+| `UI.lua` | Combat HUD, after-combat report, animations |
+| `Util.lua` | Number formatting, hidden-value guard |
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE). Not affiliated with or endorsed by Blizzard Entertainment.

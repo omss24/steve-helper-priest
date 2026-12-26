@@ -1,0 +1,673 @@
+local ADDON_NAME, ns = ...
+
+-- Same-cast guard: one heal cast can be reported twice, once for a hidden
+-- follow-up spell with the same name. No real second cast is that fast.
+local ECHO_WINDOW = 0.5
+
+local state = {
+	enabled = false, -- Priest + Litany of Light taken (1 or 2 points)
+	points = 0,
+	pct = 0,
+	inCombat = false,
+	lastHeal = nil, -- name of the last heal cast (the talent's "previous heal")
+	lastCastAt = 0,
+	lastKind = nil, -- "discount" | "same" | "first"
+	lastGain = 0,
+	streak = 0,
+	maxStreak = 0,
+	manaSaved = 0,
+	casts = 0,
+	discounts = 0,
+	manaBefore = nil, -- mana percent when the fight started
+	manaAfter = nil,
+	preCombatMana = nil, -- last mana percent seen out of combat
+}
+ns.state = state
+
+local function Print(msg)
+	if DEFAULT_CHAT_FRAME then
+		DEFAULT_CHAT_FRAME:AddMessage("|cff66d1ffSteve Priest Helper|r: " .. tostring(msg))
+	end
+end
+ns.Print = Print
+
+local function InitDB()
+	if type(StevePriestHelperDB) ~= "table" then
+		StevePriestHelperDB = {}
+	end
+	local db = StevePriestHelperDB
+	db.bestStreak = tonumber(db.bestStreak) or 0
+	db.bestMana = tonumber(db.bestMana) or 0
+	db.totalMana = tonumber(db.totalMana) or 0
+	db.combats = tonumber(db.combats) or 0
+	db.x = tonumber(db.x) or 0
+	db.y = tonumber(db.y) or 180
+	ns.db = db
+end
+
+-- The player's mana as a whole percentage, or nil when the client hides it.
+local function ManaPercent()
+	local power = UnitPower("player", 0)
+	local maxPower = UnitPowerMax("player", 0)
+	if power == nil or maxPower == nil or ns.IsHidden(power) or ns.IsHidden(maxPower) then
+		return nil
+	end
+	power, maxPower = tonumber(power), tonumber(maxPower)
+	if not power or not maxPower or maxPower <= 0 then
+		return nil
+	end
+	return math.floor(power / maxPower * 100 + 0.5)
+end
+
+local function ResetCombatStats()
+	state.streak = 0
+	state.maxStreak = 0
+	state.manaSaved = 0
+	state.casts = 0
+	state.discounts = 0
+	state.lastKind = nil
+	state.lastGain = 0
+end
+
+local function StartCombat()
+	if not state.enabled or state.inCombat then
+		return
+	end
+	state.inCombat = true
+	ResetCombatStats()
+	state.manaBefore = state.preCombatMana or ManaPercent()
+	state.manaAfter = nil
+	state.preCombatMana = nil
+	if ns.Regen then
+		ns.Regen.Start()
+	end
+	if ns.UI then
+		ns.UI.HideSummary(true)
+		ns.UI.ShowHud()
+		ns.UI.UpdateHud()
+	end
+end
+
+-- The game's damage meter can be a moment behind the end of combat, so the
+-- report asks for the healing numbers again a few times when the first read
+-- came back empty.
+local BREAKDOWN_RETRY = { 0.5, 1.5, 3.0 }
+
+local function PrintBreakdown(breakdown)
+	local line = ns.Meter and ns.Meter.ReportLine and ns.Meter.ReportLine(breakdown)
+	if line then
+		Print(line)
+	end
+end
+
+local function RefreshBreakdown(data, attempt)
+	local delay = BREAKDOWN_RETRY[attempt]
+	if not delay then
+		return
+	end
+	C_Timer.After(delay, function()
+		if state.inCombat then
+			return -- a new fight started, the report belongs to the last one
+		end
+		local breakdown = ns.Meter and ns.Meter.Breakdown()
+		if breakdown then
+			data.breakdown = breakdown
+			PrintBreakdown(breakdown)
+			if ns.UI and ns.UI.UpdateBreakdown then
+				ns.UI.UpdateBreakdown(breakdown, data.regen, data.mana)
+			end
+			return
+		end
+		RefreshBreakdown(data, attempt + 1)
+	end)
+end
+
+local function EndCombat()
+	if not state.inCombat then
+		return
+	end
+	state.inCombat = false
+
+	local db = ns.db
+	local data
+	if state.casts > 0 and db then
+		local newStreak = state.maxStreak > db.bestStreak
+		local newMana = state.manaSaved > db.bestMana
+		if newStreak then
+			db.bestStreak = state.maxStreak
+		end
+		if newMana then
+			db.bestMana = state.manaSaved
+		end
+		db.totalMana = db.totalMana + state.manaSaved
+		db.combats = db.combats + 1
+
+		data = {
+			maxStreak = state.maxStreak,
+			manaSaved = state.manaSaved,
+			casts = state.casts,
+			discounts = state.discounts,
+			newStreak = newStreak and state.maxStreak > 0,
+			newMana = newMana and state.manaSaved > 0,
+			bestStreak = db.bestStreak,
+			bestMana = db.bestMana,
+			totalMana = db.totalMana,
+			fights = db.combats,
+		}
+
+		state.manaAfter = ManaPercent()
+		if state.manaBefore and state.manaAfter then
+			data.mana = {
+				before = state.manaBefore,
+				after = state.manaAfter,
+				diff = state.manaAfter - state.manaBefore,
+			}
+		end
+
+		if data.newStreak then
+			Print(("New record: %d heals in a row!"):format(db.bestStreak))
+		end
+		if data.newMana then
+			Print(("New record: %s mana saved in one fight!"):format(ns.FormatNumber(db.bestMana)))
+		end
+	end
+
+	local regen = ns.Regen and ns.Regen.Stop() or nil
+
+	if ns.UI then
+		ns.UI.HideHud()
+		if data then
+			data.breakdown = ns.Meter and ns.Meter.Breakdown() or nil
+			data.regen = regen
+			ns.UI.ShowSummary(data)
+			if data.breakdown then
+				PrintBreakdown(data.breakdown)
+			elseif ns.Meter then
+				RefreshBreakdown(data, 1)
+			end
+			local regenLine = regen and ns.Regen.ReportLine and ns.Regen.ReportLine(regen)
+			if regenLine then
+				Print(regenLine)
+			end
+			if data.mana then
+				local diff = data.mana.diff
+				Print(("Mana: %d%% before combat, %d%% after (%s%d%%)"):format(
+					data.mana.before, data.mana.after, diff > 0 and "+" or "", diff))
+			end
+		end
+	end
+end
+
+local function ApplyGate(silent)
+	if not ns.db then
+		InitDB()
+	end
+
+	if not ns.IsPriest() then
+		local was = state.enabled
+		state.enabled, state.points, state.pct = false, 0, 0
+		if was then
+			state.inCombat = false
+			if ns.Regen then
+				ns.Regen.Cancel()
+			end
+			if ns.UI then
+				ns.UI.HideAll()
+			end
+			if not silent then
+				Print("Off - this character is not a Priest.")
+			end
+		end
+		return
+	end
+
+	local points = ns.GetLitanyPoints()
+	if points == nil then
+		return -- talent data not readable yet; keep the state we had
+	end
+
+	local enabled = points >= 1 and points <= ns.MAX_LITANY_POINTS
+	local was = state.enabled
+	state.points = points
+	state.pct = ns.LitanyPercent(points)
+	state.enabled = enabled
+
+	if enabled and not was then
+		if ns.UI then
+			ns.UI.Create()
+		end
+		if not silent then
+			Print(("On - Litany of Light %d/%d (%d%% mana back)."):format(points, ns.MAX_LITANY_POINTS, state.pct))
+		end
+		if UnitAffectingCombat("player") then
+			state.inCombat = false
+			StartCombat()
+		end
+		if ns.UI then
+			ns.UI.UpdateHud()
+		end
+	elseif was and not enabled then
+		state.inCombat = false
+		ResetCombatStats()
+		if ns.Regen then
+			ns.Regen.Cancel()
+		end
+		if ns.UI then
+			ns.UI.HideAll()
+		end
+		if not silent then
+			Print("Off - Litany of Light is not taken.")
+		end
+	elseif enabled and ns.UI then
+		ns.UI.UpdateHud()
+	end
+end
+
+-- One heal cast applied to a state table: updates the previous-heal tracker,
+-- the streak, and the mana saved. Returns applied (boolean), or nil when the
+-- cast is the echo of the previous one and must be ignored.
+local function ApplyHealCast(st, name, cost, now)
+	if st.lastHeal == name and now - (st.lastCastAt or 0) < ECHO_WINDOW then
+		st.lastCastAt = now
+		return nil
+	end
+	st.lastCastAt = now
+
+	local prev = st.lastHeal
+	local applied = prev ~= nil and prev ~= name
+	st.lastHeal = name
+
+	if not st.inCombat then
+		st.lastKind = nil
+		st.lastGain = 0
+		return applied
+	end
+
+	st.casts = (st.casts or 0) + 1
+	if applied then
+		local gain = ns.ManaGain(cost, st.pct)
+		st.lastKind = "discount"
+		st.lastGain = gain
+		st.streak = (st.streak or 0) + 1
+		if st.streak > (st.maxStreak or 0) then
+			st.maxStreak = st.streak
+		end
+		st.manaSaved = (st.manaSaved or 0) + gain
+		st.discounts = (st.discounts or 0) + 1
+	else
+		st.lastKind = prev == nil and "first" or "same"
+		st.lastGain = 0
+		st.streak = 0
+	end
+	return applied
+end
+
+local function OnHealCast(spellID, sentTo)
+	if not state.enabled then
+		return
+	end
+	local name, cost = ns.HealInfo(spellID, sentTo)
+	if not name then
+		return
+	end
+	local applied = ApplyHealCast(state, name, cost, GetTime())
+	if applied == nil or not state.inCombat then
+		return
+	end
+	if applied then
+		if ns.UI then
+			ns.UI.OnDiscount(name, state.lastGain, state)
+		end
+	else
+		if ns.UI then
+			ns.UI.OnNoDiscount(name, state.lastKind, state)
+		end
+	end
+end
+
+-- ---------------------------------------------------------------------------
+-- Demo: plays a sample fight out of combat so the window can be seen.
+-- It never touches the saved records.
+-- ---------------------------------------------------------------------------
+
+local DEMO_CASTS = {
+	{ "Flash Heal", 125 },
+	{ "Renew", 30 },
+	{ "Flash Heal", 125 },
+	{ "Prayer of Healing", 410 },
+	{ "Holy Nova", 185 },
+	{ "Renew", 30 },
+	{ "Renew", 30 },
+	{ "Flash Heal", 125 },
+	{ "Greater Heal", 370 },
+	{ "Renew", 30 },
+	{ "Flash Heal", 125 },
+	{ "Prayer of Healing", 410 },
+	{ "Holy Nova", 185 },
+	{ "Renew", 30 },
+	{ "Flash Heal", 125 },
+}
+
+-- Sample healing numbers for the demo report (amount, overheal), matching the
+-- demo casts above.
+local DEMO_HEAL = {
+	["Flash Heal"] = { 1250, 120 },
+	["Renew"] = { 700, 90 },
+	["Prayer of Healing"] = { 1700, 60 },
+	["Holy Nova"] = { 480, 0 },
+	["Greater Heal"] = { 2100, 240 },
+}
+local DEMO_CAST_TIME = {
+	["Flash Heal"] = true,
+	["Greater Heal"] = true,
+	["Prayer of Healing"] = true,
+}
+
+local function demoBreakdown()
+	local b = {
+		split = true,
+		total = 0,
+		cast = 0,
+		castOverheal = 0,
+		instant = 0,
+		instantOverheal = 0,
+		overheal = 0,
+		hasOverheal = true,
+		absorb = 2400,
+		spells = {},
+	}
+	for _, cast in ipairs(DEMO_CASTS) do
+		local heal = DEMO_HEAL[cast[1]]
+		if heal then
+			local amount, overheal = heal[1], heal[2]
+			b.total = b.total + amount
+			b.overheal = b.overheal + overheal
+			if DEMO_CAST_TIME[cast[1]] then
+				b.cast = b.cast + amount
+				b.castOverheal = b.castOverheal + overheal
+			else
+				b.instant = b.instant + amount
+				b.instantOverheal = b.instantOverheal + overheal
+			end
+			b.spells[#b.spells + 1] = {
+				name = cast[1],
+				amount = amount,
+				overheal = overheal,
+				kind = DEMO_CAST_TIME[cast[1]] and "cast" or "instant",
+			}
+		end
+	end
+	return b
+end
+
+local demoToken = 0
+
+local function StopDemo()
+	demoToken = demoToken + 1
+	if ns.UI then
+		ns.UI.HideAll()
+	end
+end
+
+local function RunDemo()
+	if not state.enabled then
+		Print("The demo needs the addon on (Priest with Litany of Light).")
+		return
+	end
+	if state.inCombat then
+		Print("The demo only works out of combat.")
+		return
+	end
+	if not ns.UI then
+		return
+	end
+
+	demoToken = demoToken + 1
+	local token = demoToken
+	local demo = {
+		points = state.points,
+		pct = state.pct,
+		inCombat = true,
+		lastHeal = nil,
+		lastCastAt = 0,
+		lastKind = nil,
+		lastGain = 0,
+		streak = 0,
+		maxStreak = 0,
+		manaSaved = 0,
+		casts = 0,
+		discounts = 0,
+	}
+
+	ns.UI.HideSummary(true)
+	ns.UI.ShowHud()
+	ns.UI.UpdateHud(demo)
+
+	local i = 0
+	local function step()
+		if token ~= demoToken then
+			return
+		end
+		i = i + 1
+		local cast = DEMO_CASTS[i]
+		if not cast then
+			local db = ns.db or {}
+			ns.UI.HideHud()
+			ns.UI.ShowSummary({
+				maxStreak = demo.maxStreak,
+				manaSaved = demo.manaSaved,
+				casts = demo.casts,
+				discounts = demo.discounts,
+				newStreak = false,
+				newMana = false,
+				bestStreak = db.bestStreak or 0,
+				bestMana = db.bestMana or 0,
+				totalMana = db.totalMana or 0,
+				fights = db.combats or 0,
+				breakdown = demoBreakdown(),
+				regen = {
+					inner = 0,
+					outer = 72,
+					innerSeconds = 14,
+					outerSeconds = 1,
+					base = 72,
+					casting = 0,
+				},
+				mana = { before = 100, after = 86, diff = -14 },
+			})
+			return
+		end
+		local applied = ApplyHealCast(demo, cast[1], cast[2], GetTime())
+		if applied then
+			ns.UI.OnDiscount(cast[1], demo.lastGain, demo)
+		elseif applied == false then
+			ns.UI.OnNoDiscount(cast[1], demo.lastKind, demo)
+		end
+		C_Timer.After(1.0, step)
+	end
+	C_Timer.After(1.0, step)
+end
+
+-- ---------------------------------------------------------------------------
+-- Events
+-- ---------------------------------------------------------------------------
+
+local events = CreateFrame("Frame")
+local handlers = {}
+local sentTo
+
+function handlers.ADDON_LOADED(name)
+	if name == ADDON_NAME then
+		InitDB()
+		events:UnregisterEvent("ADDON_LOADED")
+	end
+end
+
+function handlers.PLAYER_LOGIN()
+	ApplyGate(true)
+	C_Timer.After(2, function()
+		ApplyGate(true)
+	end)
+	-- Keep a fresh "before combat" mana reading while out of combat, so the
+	-- report has the mana from before the pull cast was paid for.
+	if C_Timer and C_Timer.NewTicker then
+		C_Timer.NewTicker(1.0, function()
+			if state.enabled and not state.inCombat then
+				state.preCombatMana = ManaPercent()
+			end
+		end)
+	end
+end
+
+function handlers.PLAYER_ENTERING_WORLD()
+	ApplyGate(true)
+	if state.enabled and UnitAffectingCombat("player") and not state.inCombat then
+		StartCombat()
+	end
+end
+
+function handlers.PLAYER_REGEN_DISABLED()
+	StopDemo()
+	ApplyGate(true)
+	StartCombat()
+end
+
+function handlers.PLAYER_REGEN_ENABLED()
+	EndCombat()
+end
+
+function handlers.PLAYER_LOGOUT()
+	if state.inCombat then
+		EndCombat()
+	end
+end
+
+local function onTalentChange()
+	ApplyGate(true)
+end
+handlers.TRAIT_CONFIG_UPDATED = onTalentChange
+handlers.ACTIVE_TALENT_GROUP_CHANGED = onTalentChange
+handlers.SPELLS_CHANGED = onTalentChange
+handlers.PLAYER_SPECIALIZATION_CHANGED = onTalentChange
+handlers.ACTIVE_PLAYER_SPECIALIZATION_CHANGED = onTalentChange
+handlers.PLAYER_TALENT_UPDATE = onTalentChange
+handlers.CHARACTER_POINTS_CHANGED = onTalentChange
+
+function handlers.UNIT_SPELLCAST_SENT(unit, target)
+	sentTo = target
+	if not state.inCombat then
+		state.preCombatMana = ManaPercent()
+	end
+end
+
+function handlers.UNIT_SPELLCAST_SUCCEEDED(unit, castGUID, spellID)
+	if unit and unit ~= "player" then
+		return
+	end
+	if ns.Regen then
+		ns.Regen.NoteCast(spellID)
+	end
+	OnHealCast(spellID, sentTo)
+end
+
+events:SetScript("OnEvent", function(_, event, ...)
+	local handler = handlers[event]
+	if handler then
+		handler(...)
+	end
+end)
+
+for _, event in ipairs({
+	"ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD",
+	"PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT",
+	"TRAIT_CONFIG_UPDATED", "ACTIVE_TALENT_GROUP_CHANGED", "SPELLS_CHANGED",
+	"PLAYER_SPECIALIZATION_CHANGED", "ACTIVE_PLAYER_SPECIALIZATION_CHANGED",
+	"PLAYER_TALENT_UPDATE", "CHARACTER_POINTS_CHANGED",
+}) do
+	pcall(events.RegisterEvent, events, event)
+end
+
+if events.RegisterUnitEvent then
+	pcall(events.RegisterUnitEvent, events, "UNIT_SPELLCAST_SUCCEEDED", "player")
+	pcall(events.RegisterUnitEvent, events, "UNIT_SPELLCAST_SENT", "player")
+else
+	pcall(events.RegisterEvent, events, "UNIT_SPELLCAST_SUCCEEDED")
+	pcall(events.RegisterEvent, events, "UNIT_SPELLCAST_SENT")
+end
+
+-- ---------------------------------------------------------------------------
+-- Commands
+-- ---------------------------------------------------------------------------
+
+local function statusText()
+	ApplyGate(true)
+	local db = ns.db or {}
+	local head
+	if not ns.IsPriest() then
+		head = "Off: this character is not a Priest."
+	elseif not state.enabled then
+		head = ("Off: Litany of Light is not taken (%d/%d)."):format(state.points or 0, ns.MAX_LITANY_POINTS or 2)
+	else
+		head = ("On: Litany of Light %d/%d (%d%% mana back)."):format(
+			state.points or 0, ns.MAX_LITANY_POINTS or 2, state.pct or 0)
+	end
+	local msg = ("%s Records: best streak %d, best fight %s mana, lifetime %s mana (%d fights)."):format(
+		head, db.bestStreak or 0, ns.FormatNumber(db.bestMana or 0),
+		ns.FormatNumber(db.totalMana or 0), db.combats or 0)
+	if state.inCombat then
+		msg = msg .. (" This fight: streak %d (max %d), %s mana saved, %d heals."):format(
+			state.streak or 0, state.maxStreak or 0, ns.FormatNumber(state.manaSaved or 0), state.casts or 0)
+	end
+	return msg
+end
+
+local function printHelp()
+	Print("/sph - status and records")
+	Print("/sph demo - preview the window out of combat")
+	Print("/sph meter - show the game's damage meter numbers for this fight")
+	Print("/sph regen - show your current mana regen rates")
+	Print("/sph reset - clear your records")
+	Print("/sph pos - put the window back in its default place")
+	Print("Drag the window to move it.")
+end
+
+local function printMeter()
+	if not ns.Meter then
+		Print("Damage meter reader not loaded.")
+		return
+	end
+	for _, line in ipairs(ns.Meter.Describe()) do
+		Print(line)
+	end
+end
+
+SLASH_STEVEPRIESTHELPER1 = "/sph"
+SLASH_STEVEPRIESTHELPER2 = "/stevepriesthelper"
+SlashCmdList["STEVEPRIESTHELPER"] = function(msg)
+	local cmd = (msg or ""):match("^%s*(.-)%s*$"):lower()
+	if cmd == "" or cmd == "status" then
+		Print(statusText())
+	elseif cmd == "demo" then
+		RunDemo()
+	elseif cmd == "meter" then
+		printMeter()
+	elseif cmd == "regen" then
+		if ns.Regen then
+			Print(ns.Regen.Describe())
+		end
+	elseif cmd == "reset" then
+		if ns.db then
+			ns.db.bestStreak, ns.db.bestMana, ns.db.totalMana, ns.db.combats = 0, 0, 0, 0
+		end
+		Print("Records reset.")
+	elseif cmd == "pos" or cmd == "resetpos" then
+		if ns.UI then
+			ns.UI.ResetPosition()
+		end
+		Print("Window position reset.")
+	elseif cmd == "help" then
+		printHelp()
+	else
+		printHelp()
+	end
+end

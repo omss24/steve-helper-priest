@@ -1,0 +1,627 @@
+local _, ns = ...
+
+local UI = {}
+ns.UI = UI
+
+local GOLD = { 1.00, 0.82, 0.20 }
+local WHITE = { 1.00, 1.00, 1.00 }
+local MUTED = { 0.66, 0.62, 0.54 }
+local GREEN = { 0.35, 1.00, 0.45 }
+local RED = { 1.00, 0.45, 0.40 }
+local BLUE = { 0.45, 0.75, 1.00 }
+local PURPLE = { 0.80, 0.55, 1.00 }
+local ORANGE = { 1.00, 0.60, 0.25 }
+
+local FONT = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+local HUD_W, HUD_H = 300, 146
+local SUMMARY_W = 380
+local SUMMARY_H = 190
+local SUMMARY_LINE_TOP = 125 -- y of the first breakdown line
+local SUMMARY_ROW_STEP = 20
+local SUMMARY_LINE_POOL = 12
+local DEFAULT_X, DEFAULT_Y = 0, 180
+local SUMMARY_SECONDS = 12
+
+local hud, titleText, rankText
+local streakHolder, streakValue, streakLabel, streakMax
+local lastText, gainText, savedText, recordText
+local floatLabel, floatGroup, streakGroup
+local hudFadeIn, hudFadeOut
+
+local summary, summaryTitle
+local sumStreakLabel, sumStreakValue, sumStreakBadge
+local sumManaLabel, sumManaValue, sumManaBadge
+local sumDivider
+local sumLines = {}
+local sumFooter, sumFooter2
+local summaryFadeIn, summaryFadeOut
+local summaryToken = 0
+
+local function setColor(fs, c)
+	fs:SetTextColor(c[1], c[2], c[3])
+end
+
+local function newText(parent, size, color, flags)
+	local fs = parent:CreateFontString(nil, "OVERLAY")
+	fs:SetFont(FONT, size, flags or "OUTLINE")
+	fs:SetJustifyH("LEFT")
+	if color then
+		setColor(fs, color)
+	end
+	return fs
+end
+
+local function streakColor(streak)
+	if streak >= 15 then
+		return ORANGE
+	elseif streak >= 10 then
+		return PURPLE
+	elseif streak >= 6 then
+		return BLUE
+	elseif streak >= 3 then
+		return GREEN
+	end
+	return WHITE
+end
+
+local function createPanel(name)
+	local f = CreateFrame("Frame", name, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+	f:SetFrameStrata("MEDIUM")
+	f:SetClampedToScreen(true)
+	if f.SetBackdrop then
+		f:SetBackdrop({
+			bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+			edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+			tile = true,
+			tileSize = 16,
+			edgeSize = 16,
+			insets = { left = 4, right = 4, top = 4, bottom = 4 },
+		})
+		f:SetBackdropColor(0.04, 0.03, 0.08, 0.90)
+		f:SetBackdropBorderColor(0.72, 0.55, 0.22, 0.95)
+	else
+		local bg = f:CreateTexture(nil, "BACKGROUND")
+		bg:SetAllPoints()
+		bg:SetColorTexture(0.04, 0.03, 0.08, 0.90)
+	end
+	return f
+end
+
+-- ---------------------------------------------------------------------------
+-- HUD (shown while in combat)
+-- ---------------------------------------------------------------------------
+
+local function placeHud()
+	if not hud then
+		return
+	end
+	local db = ns.db
+	local x = db and db.x or DEFAULT_X
+	local y = db and db.y or DEFAULT_Y
+	hud:ClearAllPoints()
+	hud:SetPoint("CENTER", UIParent, "CENTER", x, y)
+end
+
+local function saveHudPosition()
+	local db = ns.db
+	if not db or not hud then
+		return
+	end
+	local cx, cy = hud:GetCenter()
+	local px, py = UIParent:GetCenter()
+	if cx and cy and px and py then
+		db.x, db.y = cx - px, cy - py
+	end
+end
+
+function UI.Create()
+	if hud then
+		return
+	end
+	hud = createPanel("StevePriestHelperFrame")
+	hud:SetSize(HUD_W, HUD_H)
+	hud:SetMovable(true)
+	hud:EnableMouse(true)
+	hud:RegisterForDrag("LeftButton")
+	hud:SetScript("OnDragStart", function(self)
+		self:StartMoving()
+	end)
+	hud:SetScript("OnDragStop", function(self)
+		self:StopMovingOrSizing()
+		saveHudPosition()
+	end)
+	hud:Hide()
+
+	titleText = newText(hud, 12, GOLD)
+	titleText:SetPoint("TOPLEFT", 12, -9)
+	titleText:SetText("LITANY OF LIGHT")
+
+	rankText = newText(hud, 11, GOLD)
+	rankText:SetPoint("TOPRIGHT", -12, -9)
+	rankText:SetJustifyH("RIGHT")
+
+	streakHolder = CreateFrame("Frame", nil, hud)
+	streakHolder:SetSize(90, 34)
+	streakHolder:SetPoint("TOPLEFT", 12, -26)
+	streakHolder:SetScale(1)
+
+	streakValue = newText(streakHolder, 30, WHITE)
+	streakValue:SetPoint("LEFT", 0, 0)
+	streakValue:SetText("0")
+
+	streakLabel = newText(streakHolder, 11, MUTED)
+	streakLabel:SetPoint("LEFT", streakValue, "RIGHT", 6, -6)
+	streakLabel:SetText("STREAK")
+
+	streakMax = newText(hud, 11, MUTED)
+	streakMax:SetPoint("TOPRIGHT", -12, -38)
+	streakMax:SetJustifyH("RIGHT")
+	streakMax:SetText("MAX 0")
+
+	lastText = newText(hud, 12, WHITE)
+	lastText:SetPoint("TOPLEFT", 12, -68)
+	lastText:SetText("Last heal: -")
+
+	gainText = newText(hud, 12, GREEN)
+	gainText:SetPoint("TOPRIGHT", -12, -68)
+	gainText:SetJustifyH("RIGHT")
+	gainText:SetText("")
+
+	savedText = newText(hud, 12, GOLD)
+	savedText:SetPoint("BOTTOMLEFT", 12, 12)
+	savedText:SetText("Mana saved: 0")
+
+	recordText = newText(hud, 10, MUTED)
+	recordText:SetPoint("BOTTOMRIGHT", -12, 12)
+	recordText:SetJustifyH("RIGHT")
+	recordText:SetText("Record: 0 streak / 0 mana")
+
+	-- A "+N MANA" pop that rises and fades, like damage text.
+	floatLabel = newText(hud, 18, GREEN)
+	floatLabel:SetPoint("CENTER", hud, "TOP", 0, 4)
+	floatLabel:SetAlpha(0)
+	floatGroup = floatLabel:CreateAnimationGroup()
+	local rise = floatGroup:CreateAnimation("Translation")
+	rise:SetOffset(0, 26)
+	rise:SetDuration(0.9)
+	local fade = floatGroup:CreateAnimation("Alpha")
+	fade:SetFromAlpha(1)
+	fade:SetToAlpha(0)
+	fade:SetDuration(0.9)
+	floatGroup:SetScript("OnFinished", function()
+		floatLabel:SetAlpha(0)
+	end)
+
+	streakGroup = streakHolder:CreateAnimationGroup()
+	local scale = streakGroup:CreateAnimation("Scale")
+	if scale.SetScaleFrom then
+		scale:SetScaleFrom(1.4, 1.4)
+		scale:SetScaleTo(1, 1)
+	else
+		scale:SetScale(1, 1)
+	end
+	scale:SetDuration(0.16)
+	scale:SetSmoothing("OUT")
+	streakGroup:SetScript("OnFinished", function()
+		streakHolder:SetScale(1)
+	end)
+
+	hudFadeIn = hud:CreateAnimationGroup()
+	local fi = hudFadeIn:CreateAnimation("Alpha")
+	fi:SetFromAlpha(0)
+	fi:SetToAlpha(1)
+	fi:SetDuration(0.18)
+	-- Without this the alpha snaps back to its starting value when the group
+	-- finishes, so the window would flash and vanish.
+	if hudFadeIn.SetToFinalAlpha then
+		hudFadeIn:SetToFinalAlpha(true)
+	end
+	hudFadeIn:SetScript("OnFinished", function()
+		hud:SetAlpha(1)
+	end)
+
+	hudFadeOut = hud:CreateAnimationGroup()
+	local fo = hudFadeOut:CreateAnimation("Alpha")
+	fo:SetFromAlpha(1)
+	fo:SetToAlpha(0)
+	fo:SetDuration(0.35)
+	if hudFadeOut.SetToFinalAlpha then
+		hudFadeOut:SetToFinalAlpha(true)
+	end
+	hudFadeOut:SetScript("OnFinished", function()
+		if hud then
+			hud:Hide()
+		end
+	end)
+
+	placeHud()
+end
+
+function UI.ShowHud()
+	if not hud then
+		UI.Create()
+	end
+	hudFadeOut:Stop()
+	hudFadeIn:Stop()
+	placeHud()
+	hud:SetAlpha(0)
+	hud:Show()
+	hudFadeIn:Play()
+end
+
+function UI.HideHud()
+	if not hud or not hud:IsShown() then
+		return
+	end
+	hudFadeIn:Stop()
+	hudFadeOut:Stop()
+	hudFadeOut:Play()
+end
+
+local function showFloat(text, color)
+	if not floatGroup then
+		return
+	end
+	floatGroup:Stop()
+	floatLabel:ClearAllPoints()
+	floatLabel:SetPoint("CENTER", hud, "TOP", 0, 4)
+	floatLabel:SetText(text)
+	setColor(floatLabel, color or GREEN)
+	floatLabel:SetAlpha(1)
+	floatGroup:Play()
+end
+
+local function pulseStreak()
+	if not streakGroup then
+		return
+	end
+	streakHolder:SetScale(1)
+	streakGroup:Stop()
+	streakGroup:Play()
+end
+
+function UI.UpdateHud(st)
+	st = st or ns.state
+	if not hud then
+		return
+	end
+	local db = ns.db or {}
+
+	rankText:SetText(("%d/%d  -  %d%%"):format(st.points or 0, ns.MAX_LITANY_POINTS or 2, st.pct or 0))
+
+	local streak = st.streak or 0
+	streakValue:SetText(tostring(streak))
+	setColor(streakValue, streakColor(streak))
+	streakMax:SetText(("MAX %d"):format(st.maxStreak or 0))
+
+	if st.lastHeal then
+		lastText:SetText("Last heal: " .. st.lastHeal)
+	else
+		lastText:SetText("Last heal: -")
+	end
+
+	if st.lastKind == "discount" then
+		gainText:SetText("+" .. ns.FormatNumber(st.lastGain or 0) .. " MANA")
+		setColor(gainText, GREEN)
+	elseif st.lastKind == "same" then
+		gainText:SetText("NO BONUS (same spell)")
+		setColor(gainText, RED)
+	elseif st.lastKind == "first" then
+		gainText:SetText("NO BONUS (first heal)")
+		setColor(gainText, MUTED)
+	else
+		gainText:SetText("")
+	end
+
+	savedText:SetText("Mana saved: " .. ns.FormatNumber(st.manaSaved or 0))
+	recordText:SetText(("Record: %d streak / %s mana"):format(db.bestStreak or 0, ns.FormatNumber(db.bestMana or 0)))
+end
+
+function UI.OnDiscount(name, gain, st)
+	st = st or ns.state
+	UI.UpdateHud(st)
+	showFloat("+" .. ns.FormatNumber(gain or 0) .. " MANA", GREEN)
+	pulseStreak()
+end
+
+function UI.OnNoDiscount(name, kind, st)
+	UI.UpdateHud(st or ns.state)
+end
+
+-- ---------------------------------------------------------------------------
+-- After-combat summary (shows, then fades away)
+-- ---------------------------------------------------------------------------
+
+local function buildSummary()
+	if summary then
+		return
+	end
+	summary = createPanel("StevePriestHelperSummary")
+	summary:SetFrameStrata("DIALOG")
+	summary:SetSize(SUMMARY_W, SUMMARY_H)
+	summary:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
+	summary:EnableMouse(true)
+	summary:SetScript("OnMouseDown", function()
+		UI.HideSummary()
+	end)
+	summary:Hide()
+
+	summaryTitle = newText(summary, 16, GOLD)
+	summaryTitle:SetPoint("TOP", 0, -12)
+	summaryTitle:SetJustifyH("CENTER")
+	summaryTitle:SetText("COMBAT REPORT")
+
+	sumStreakLabel = newText(summary, 11, MUTED)
+	sumStreakLabel:SetPoint("TOP", -85, -48)
+	sumStreakLabel:SetJustifyH("CENTER")
+	sumStreakLabel:SetText("MAX STREAK")
+
+	sumStreakValue = newText(summary, 30, WHITE)
+	sumStreakValue:SetPoint("TOP", -85, -62)
+	sumStreakValue:SetJustifyH("CENTER")
+	sumStreakValue:SetText("0")
+
+	sumStreakBadge = newText(summary, 12, GREEN)
+	sumStreakBadge:SetPoint("TOP", -85, -102)
+	sumStreakBadge:SetJustifyH("CENTER")
+	sumStreakBadge:SetText("")
+
+	sumManaLabel = newText(summary, 11, MUTED)
+	sumManaLabel:SetPoint("TOP", 85, -48)
+	sumManaLabel:SetJustifyH("CENTER")
+	sumManaLabel:SetText("MANA SAVED")
+
+	sumManaValue = newText(summary, 30, GOLD)
+	sumManaValue:SetPoint("TOP", 85, -62)
+	sumManaValue:SetJustifyH("CENTER")
+	sumManaValue:SetText("0")
+
+	sumManaBadge = newText(summary, 12, GREEN)
+	sumManaBadge:SetPoint("TOP", 85, -102)
+	sumManaBadge:SetJustifyH("CENTER")
+	sumManaBadge:SetText("")
+
+	sumFooter = newText(summary, 11, WHITE)
+	sumFooter:SetPoint("BOTTOM", 0, 32)
+	sumFooter:SetJustifyH("CENTER")
+	sumFooter:SetText("")
+
+	sumFooter2 = newText(summary, 10, MUTED)
+	sumFooter2:SetPoint("BOTTOM", 0, 14)
+	sumFooter2:SetJustifyH("CENTER")
+	sumFooter2:SetText("")
+
+	sumDivider = summary:CreateTexture(nil, "ARTWORK")
+	sumDivider:SetColorTexture(0.72, 0.55, 0.22, 0.35)
+	sumDivider:SetHeight(1)
+	sumDivider:SetPoint("TOPLEFT", 14, -119)
+	sumDivider:SetPoint("TOPRIGHT", -14, -119)
+	sumDivider:Hide()
+
+	for i = 1, SUMMARY_LINE_POOL do
+		local line = CreateFrame("Frame", nil, summary)
+		line:SetSize(SUMMARY_W - 32, 16)
+		line.label = newText(line, 12, WHITE)
+		line.label:SetPoint("LEFT", 0, 0)
+		line.value = newText(line, 12, WHITE)
+		line.value:SetPoint("RIGHT", 0, 0)
+		line.value:SetJustifyH("RIGHT")
+		line:Hide()
+		sumLines[i] = line
+	end
+
+	summaryFadeIn = summary:CreateAnimationGroup()
+	local fi = summaryFadeIn:CreateAnimation("Alpha")
+	fi:SetFromAlpha(0)
+	fi:SetToAlpha(1)
+	fi:SetDuration(0.25)
+	if summaryFadeIn.SetToFinalAlpha then
+		summaryFadeIn:SetToFinalAlpha(true)
+	end
+	summaryFadeIn:SetScript("OnFinished", function()
+		summary:SetAlpha(1)
+	end)
+
+	summaryFadeOut = summary:CreateAnimationGroup()
+	local fo = summaryFadeOut:CreateAnimation("Alpha")
+	fo:SetFromAlpha(1)
+	fo:SetToAlpha(0)
+	fo:SetDuration(1.0)
+	if summaryFadeOut.SetToFinalAlpha then
+		summaryFadeOut:SetToFinalAlpha(true)
+	end
+	summaryFadeOut:SetScript("OnFinished", function()
+		summary:Hide()
+		summary:SetAlpha(1)
+	end)
+end
+
+local function overhealSuffix(amount, b)
+	if b.hasOverheal and (amount or 0) > 0 then
+		return ("  |cff9c9488(overheal %s)|r"):format(ns.FormatNumber(amount))
+	end
+	return ""
+end
+
+-- "-13%" in red, "+5%" in green, "0%" muted.
+local function manaDiffTag(diff)
+	if not diff then
+		return ""
+	end
+	if diff > 0 then
+		return ("|cff59ff73(+%d%%)|r"):format(diff)
+	elseif diff < 0 then
+		return ("|cffff7366(%d%%)|r"):format(diff)
+	end
+	return "|cff9c9488(0%)|r"
+end
+
+local function secondsSuffix(seconds)
+	if (seconds or 0) <= 0 then
+		return ""
+	end
+	return ("  |cff9c9488(%ds)|r"):format(math.floor(seconds + 0.5))
+end
+
+-- Fills the breakdown lines of the report - mana before/after the fight, the
+-- healing from the game's damage meter and the mana the fight regenerated - or
+-- hides them when there is nothing.
+local function applyBreakdown(b, regen, mana)
+	local lines = {}
+
+	if mana and mana.before and mana.after then
+		lines[#lines + 1] = { label = "Mana before combat", value = ("%d%%"):format(mana.before) }
+		lines[#lines + 1] = { label = "Mana after combat", value = ("%d%%  %s"):format(mana.after, manaDiffTag(mana.diff)) }
+	end
+
+	if b and ((b.total or 0) > 0 or (b.absorb or 0) > 0) then
+		local total = b.split and ((b.cast or 0) + (b.instant or 0)) or (b.total or 0)
+		lines[#lines + 1] = { header = true, label = "HEALING DONE", value = ns.FormatNumber(total) }
+		if b.split then
+			lines[#lines + 1] = { label = "Cast-time heals", value = ns.FormatNumber(b.cast or 0) .. overhealSuffix(b.castOverheal, b) }
+			lines[#lines + 1] = { label = "Instant heals", value = ns.FormatNumber(b.instant or 0) .. overhealSuffix(b.instantOverheal, b) }
+		else
+			lines[#lines + 1] = { label = "Healing done", value = ns.FormatNumber(b.total or 0) .. overhealSuffix(b.overheal, b) }
+		end
+		if (b.absorb or 0) > 0 then
+			lines[#lines + 1] = { label = "Shield absorb", value = ns.FormatNumber(b.absorb) }
+		end
+	end
+
+	if regen then
+		local total = (regen.inner or 0) + (regen.outer or 0)
+		lines[#lines + 1] = { header = true, label = "MANA REGEN", value = ns.FormatNumber(total) }
+		lines[#lines + 1] = { label = "In 5s rule (casting)", value = ns.FormatNumber(regen.inner or 0) .. secondsSuffix(regen.innerSeconds) }
+		lines[#lines + 1] = { label = "Outside 5s rule", value = ns.FormatNumber(regen.outer or 0) .. secondsSuffix(regen.outerSeconds) }
+	end
+
+	if #lines == 0 then
+		sumDivider:Hide()
+		for i = 1, SUMMARY_LINE_POOL do
+			sumLines[i]:Hide()
+		end
+		summary:SetSize(SUMMARY_W, SUMMARY_H)
+		return
+	end
+	while #lines > SUMMARY_LINE_POOL do
+		lines[#lines] = nil
+	end
+
+	sumDivider:Show()
+	local y = SUMMARY_LINE_TOP
+	local lastTop = SUMMARY_LINE_TOP
+	for i = 1, SUMMARY_LINE_POOL do
+		local line = sumLines[i]
+		local item = lines[i]
+		if item then
+			if item.header and i > 1 then
+				y = y + 6
+			end
+			line:ClearAllPoints()
+			line:SetPoint("TOP", summary, "TOP", 0, -y)
+			if item.header then
+				line.label:SetFont(FONT, 12, "OUTLINE")
+				setColor(line.label, MUTED)
+				line.value:SetFont(FONT, 14, "OUTLINE")
+				setColor(line.value, WHITE)
+			else
+				line.label:SetFont(FONT, 12, "OUTLINE")
+				setColor(line.label, WHITE)
+				line.value:SetFont(FONT, 12, "OUTLINE")
+				setColor(line.value, WHITE)
+			end
+			line.label:SetText(item.label)
+			line.value:SetText(item.value)
+			line:Show()
+			lastTop = y
+			y = y + SUMMARY_ROW_STEP
+		else
+			line:Hide()
+		end
+	end
+
+	-- The footer sits 32 px above the bottom edge; leave 14 px under the last line.
+	summary:SetSize(SUMMARY_W, lastTop + 70)
+end
+
+function UI.ShowSummary(data)
+	buildSummary()
+	summaryToken = summaryToken + 1
+	local token = summaryToken
+	data = data or {}
+
+	sumStreakValue:SetText(tostring(data.maxStreak or 0))
+	setColor(sumStreakValue, streakColor(data.maxStreak or 0))
+	sumStreakBadge:SetText(data.newStreak and "NEW RECORD!" or "")
+
+	sumManaValue:SetText(ns.FormatNumber(data.manaSaved or 0))
+	sumManaBadge:SetText(data.newMana and "NEW RECORD!" or "")
+
+	sumFooter:SetText(("Best: %d streak / %s mana"):format(data.bestStreak or 0, ns.FormatNumber(data.bestMana or 0)))
+	sumFooter2:SetText(("Lifetime saved: %s mana in %d fights"):format(
+		ns.FormatNumber(data.totalMana or 0), data.fights or 0))
+
+	applyBreakdown(data.breakdown, data.regen, data.mana)
+
+	summaryFadeIn:Stop()
+	summaryFadeOut:Stop()
+	summary:SetAlpha(0)
+	summary:Show()
+	summaryFadeIn:Play()
+
+	C_Timer.After(SUMMARY_SECONDS, function()
+		if token ~= summaryToken then
+			return
+		end
+		if summary and summary:IsShown() then
+			summaryFadeOut:Stop()
+			summaryFadeOut:Play()
+		end
+	end)
+end
+
+-- The damage meter can lag a moment behind the end of combat: the report is
+-- already on screen and the healing block fills in as soon as the data is there.
+function UI.UpdateBreakdown(breakdown, regen, mana)
+	if not summary or not summary:IsShown() then
+		return
+	end
+	applyBreakdown(breakdown, regen, mana)
+end
+
+function UI.HideSummary(immediate)
+	summaryToken = summaryToken + 1
+	if not summary then
+		return
+	end
+	summaryFadeIn:Stop()
+	summaryFadeOut:Stop()
+	if immediate then
+		summary:Hide()
+		summary:SetAlpha(1)
+	elseif summary:IsShown() then
+		summaryFadeOut:Play()
+	end
+end
+
+function UI.HideAll()
+	if hud then
+		hudFadeIn:Stop()
+		hudFadeOut:Stop()
+		if floatGroup then
+			floatGroup:Stop()
+			floatLabel:SetAlpha(0)
+		end
+		hud:Hide()
+		hud:SetAlpha(1)
+	end
+	UI.HideSummary(true)
+end
+
+function UI.ResetPosition()
+	local db = ns.db
+	if db then
+		db.x, db.y = DEFAULT_X, DEFAULT_Y
+	end
+	placeHud()
+end

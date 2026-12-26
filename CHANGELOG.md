@@ -1,0 +1,28 @@
+# Changelog
+
+## 1.3.0
+
+- Report: mana % before combat and after combat, with the difference in green (gained) or red (spent).
+- New `/sph regen` command showing the current mana regen rates outside / inside the 5-second rule.
+
+## 1.2.0
+
+- Report: mana regeneration during the fight, split by the 5-second rule (`In 5s rule (casting)` and
+  `Outside 5s rule`, each with the seconds spent there), plus a chat line.
+- Casts that cost mana now start the 5-second rule (`C_Spell.GetSpellPowerCost`).
+
+## 1.1.0
+
+- Report: healing breakdown from the game's built-in damage meter (`C_DamageMeter`) — total healing, cast-time
+  heals, instant heals, shield absorb, and overheal per row when the client reports it.
+- New `/sph meter` command for the raw meter numbers; `/sph demo` previews the new report.
+- Report lines are a generic list, so the panel grows and shrinks with the blocks that have data.
+
+## 1.0.0
+
+- First release: Litany of Light helper for Holy Priests.
+- HUD with last heal, discount result, streak, mana saved and records.
+- `+N MANA` pop, streak pulse and colour tiers.
+- After-combat report with max streak and mana saved, fading out after ~12 seconds.
+- Per-character records (best streak, best mana saved, lifetime mana saved, fights).
+- Commands: `/sph`, `/sph demo`, `/sph reset`, `/sph pos`.
