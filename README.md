@@ -24,6 +24,10 @@ mana the fight regenerated and how much mana you had before and after.
   - your record line.
   - A `+N MANA` pop rises and fades on every discounted heal; the streak number pulses and changes colour as it
     grows (3 = green, 6 = blue, 10 = purple, 15 = orange).
+- **In dungeons and raids, between pulls**: a small panel sits at the HUD's position (top-aligned with it, same
+  saved spot — drag it or the HUD, they move together) showing the **last heal** you cast and the hint that any
+  different spell gets the bonus. Tanks pull fast, so this keeps the talent's "previous heal" in sight while you
+  run to the next pack. It hides in the open world and during combat (the full HUD takes over).
 - **After combat** it shows a **combat report** on the right side of the screen (vertically centred, 24 px from
   the edge, so it does not cover the need/greed loot roll frame). It stays ~1 minute (click to close sooner):
   - the fight's **max streak** and **mana saved**, with `NEW RECORD!` badges,
@@ -64,7 +68,7 @@ Then `/reload` in game (or restart the client).
 | `/sph meter` | Show the game's damage meter numbers for the current session (per-spell healing, surplus/overheal) |
 | `/sph regen` | Show your current mana regen rates (outside / inside the 5-second rule) |
 | `/sph reset` | Clear your records |
-| `/sph pos` | Put the window back in its default place |
+| `/sph pos` | Put the window (and the dungeon/raid last-heal panel) back in its default place |
 
 `/stevepriesthelper` works too. Drag the window to move it.
 

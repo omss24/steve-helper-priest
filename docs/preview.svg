@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="764" height="460" viewBox="0 0 764 460">
 <rect width="764" height="460" fill="#14111c"/>
 <text x="24" y="28" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="13" fill="#a89e8a">In combat (HUD)</text>
-<text x="360" y="28" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="13" fill="#a89e8a">After combat (report, all blocks)</text>
 <rect x="24" y="44" width="300" height="146" rx="3" fill="#0a0814" stroke="#b88c38" stroke-width="1.5"/>
 <text x="36" y="65" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffd133" text-anchor="start">LITANY OF LIGHT</text>
 <text x="312" y="65" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="11" fill="#ffd133" text-anchor="end">2/2  -  10%</text>
@@ -13,6 +12,13 @@
 <text x="36" y="178" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffd133" text-anchor="start">Mana saved: 45</text>
 <text x="312" y="178" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="10" fill="#a89e8a" text-anchor="end">Record: 12 streak / 215 mana</text>
 <text x="174" y="38" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="18" fill="#59ff73" fill-opacity="0.85" text-anchor="middle">+12 MANA</text>
+<text x="24" y="222" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="13" fill="#a89e8a">Between pulls (dungeon / raid, out of combat)</text>
+<rect x="24" y="232" width="300" height="76" rx="3" fill="#0a0814" stroke="#b88c38" stroke-width="1.5"/>
+<text x="36" y="253" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffd133" text-anchor="start">LITANY OF LIGHT</text>
+<text x="312" y="253" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="11" fill="#ffd133" text-anchor="end">2/2  -  10%</text>
+<text x="36" y="275" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="16" fill="#ffffff" text-anchor="start">Last heal: Renew</text>
+<text x="36" y="298" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="10" fill="#a89e8a" text-anchor="start">Next heal: any different spell = 10% mana back</text>
+<text x="360" y="28" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="13" fill="#a89e8a">After combat (report, all blocks)</text>
 <rect x="360" y="44" width="380" height="367" rx="3" fill="#0a0814" stroke="#b88c38" stroke-width="1.5"/>
 <text x="550" y="72" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="16" fill="#ffd133" text-anchor="middle">COMBAT REPORT</text>
 <text x="465" y="103" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="11" fill="#a89e8a" text-anchor="middle">MAX STREAK</text>

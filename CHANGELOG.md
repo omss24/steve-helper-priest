@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0
+
+- Dungeon / raid: between pulls a small panel sits at the HUD's position (top-aligned, same saved spot) and shows
+  the **last heal** cast plus the hint that any different spell gets the bonus. It hides in the open world and
+  during combat, updates when you cast out of combat, and drags together with the HUD.
+- `ns.InDungeonOrRaid()` helper (`IsInInstance` -> `party` / `raid`).
+
 ## 1.4.2
 
 - The combat report stays for a full minute (~60 seconds) before it fades out (click to close sooner).

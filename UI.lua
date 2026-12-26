@@ -28,6 +28,9 @@ local lastText, gainText, savedText, recordText
 local floatLabel, floatGroup, streakGroup
 local hudFadeIn, hudFadeOut
 
+local IDLE_H = 76 -- between-fights panel height (same width as the HUD)
+local idle, idleTitle, idleRank, idleLast, idleHint
+
 local summary, summaryTitle
 local sumStreakLabel, sumStreakValue, sumStreakBadge
 local sumManaLabel, sumManaValue, sumManaBadge
@@ -91,6 +94,8 @@ end
 -- HUD (shown while in combat)
 -- ---------------------------------------------------------------------------
 
+local placeIdle
+
 local function placeHud()
 	if not hud then
 		return
@@ -111,6 +116,32 @@ local function saveHudPosition()
 	local px, py = UIParent:GetCenter()
 	if cx and cy and px and py then
 		db.x, db.y = cx - px, cy - py
+	end
+	placeIdle()
+end
+
+placeIdle = function()
+	if not idle then
+		return
+	end
+	local db = ns.db
+	local x = db and db.x or DEFAULT_X
+	local y = db and db.y or DEFAULT_Y
+	-- Top edge lines up with the combat HUD, so it shows where the player put the HUD.
+	idle:ClearAllPoints()
+	idle:SetPoint("CENTER", UIParent, "CENTER", x, y + (HUD_H - IDLE_H) / 2)
+end
+
+local function saveIdlePosition()
+	local db = ns.db
+	if not db or not idle then
+		return
+	end
+	local cx, cy = idle:GetCenter()
+	local px, py = UIParent:GetCenter()
+	if cx and cy and px and py then
+		db.x = cx - px
+		db.y = (cy - py) - (HUD_H - IDLE_H) / 2
 	end
 end
 
@@ -235,11 +266,15 @@ function UI.Create()
 	end)
 
 	placeHud()
+	placeIdle()
 end
 
 function UI.ShowHud()
 	if not hud then
 		UI.Create()
+	end
+	if idle then
+		idle:Hide()
 	end
 	hudFadeOut:Stop()
 	hudFadeIn:Stop()
@@ -326,6 +361,76 @@ end
 
 function UI.OnNoDiscount(name, kind, st)
 	UI.UpdateHud(st or ns.state)
+end
+
+-- ---------------------------------------------------------------------------
+-- Between fights in a dungeon / raid: the last heal, at the HUD's spot
+-- ---------------------------------------------------------------------------
+
+local function buildIdle()
+	if idle then
+		return
+	end
+	idle = createPanel("StevePriestHelperIdleFrame")
+	idle:SetSize(HUD_W, IDLE_H)
+	idle:SetMovable(true)
+	idle:EnableMouse(true)
+	idle:RegisterForDrag("LeftButton")
+	idle:SetScript("OnDragStart", function(self)
+		self:StartMoving()
+	end)
+	idle:SetScript("OnDragStop", function(self)
+		self:StopMovingOrSizing()
+		saveIdlePosition()
+		placeHud()
+		placeIdle()
+	end)
+	idle:Hide()
+
+	idleTitle = newText(idle, 12, GOLD)
+	idleTitle:SetPoint("TOPLEFT", 12, -9)
+	idleTitle:SetText("LITANY OF LIGHT")
+
+	idleRank = newText(idle, 11, GOLD)
+	idleRank:SetPoint("TOPRIGHT", -12, -9)
+	idleRank:SetJustifyH("RIGHT")
+	idleRank:SetText("")
+
+	idleLast = newText(idle, 16, WHITE)
+	idleLast:SetPoint("TOPLEFT", 12, -27)
+	idleLast:SetText("Last heal: -")
+
+	idleHint = newText(idle, 10, MUTED)
+	idleHint:SetPoint("BOTTOMLEFT", 12, 8)
+	idleHint:SetText("")
+end
+
+function UI.UpdateIdleHud(st)
+	if not idle or not idle:IsShown() then
+		return
+	end
+	st = st or ns.state
+	idleRank:SetText(("%d/%d  -  %d%%"):format(st.points or 0, ns.MAX_LITANY_POINTS or 2, st.pct or 0))
+	if st.lastHeal then
+		idleLast:SetText("Last heal: " .. st.lastHeal)
+		idleHint:SetText(("Next heal: any different spell = %d%% mana back"):format(st.pct or 0))
+	else
+		idleLast:SetText("Last heal: -")
+		idleHint:SetText("Cast a heal to start the bonus")
+	end
+end
+
+function UI.ShowIdleHud(st)
+	buildIdle()
+	placeIdle()
+	idle:Show()
+	UI.UpdateIdleHud(st)
+end
+
+function UI.HideIdleHud()
+	if idle and idle:IsShown() then
+		idle:Hide()
+	end
 end
 
 -- ---------------------------------------------------------------------------
@@ -629,6 +734,7 @@ function UI.HideAll()
 		hud:Hide()
 		hud:SetAlpha(1)
 	end
+	UI.HideIdleHud()
 	UI.HideSummary(true)
 end
 
@@ -638,4 +744,5 @@ function UI.ResetPosition()
 		db.x, db.y = DEFAULT_X, DEFAULT_Y
 	end
 	placeHud()
+	placeIdle()
 end

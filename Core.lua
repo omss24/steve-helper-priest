@@ -122,6 +122,19 @@ local function RefreshBreakdown(data, attempt)
 	end)
 end
 
+-- In a dungeon or raid the HUD is hidden between pulls, so a small panel at the
+-- HUD's spot keeps the last heal (the talent's "previous heal") in sight.
+local function RefreshIdleHud()
+	if not ns.UI or not ns.UI.ShowIdleHud then
+		return
+	end
+	if not state.enabled or state.inCombat or not ns.InDungeonOrRaid() then
+		ns.UI.HideIdleHud()
+		return
+	end
+	ns.UI.ShowIdleHud(state)
+end
+
 local function EndCombat()
 	if not state.inCombat then
 		return
@@ -196,6 +209,15 @@ local function EndCombat()
 			end
 		end
 	end
+
+	if ns.UI and ns.UI.ShowIdleHud then
+		-- the combat HUD fades out first, then the between-fights panel takes its place
+		C_Timer.After(0.45, function()
+			if not state.inCombat then
+				RefreshIdleHud()
+			end
+		end)
+	end
 end
 
 local function ApplyGate(silent)
@@ -261,6 +283,12 @@ local function ApplyGate(silent)
 	elseif enabled and ns.UI then
 		ns.UI.UpdateHud()
 	end
+
+	if state.enabled then
+		RefreshIdleHud()
+	elseif ns.UI and ns.UI.HideIdleHud then
+		ns.UI.HideIdleHud()
+	end
 end
 
 -- One heal cast applied to a state table: updates the previous-heal tracker,
@@ -311,7 +339,13 @@ local function OnHealCast(spellID, sentTo)
 		return
 	end
 	local applied = ApplyHealCast(state, name, cost, GetTime())
-	if applied == nil or not state.inCombat then
+	if applied == nil then
+		return
+	end
+	if not state.inCombat then
+		if ns.UI and ns.UI.UpdateIdleHud then
+			ns.UI.UpdateIdleHud()
+		end
 		return
 	end
 	if applied then
@@ -475,6 +509,7 @@ local function RunDemo()
 				},
 				mana = { before = 100, after = 86, diff = -14 },
 			})
+			RefreshIdleHud()
 			return
 		end
 		local applied = ApplyHealCast(demo, cast[1], cast[2], GetTime())
@@ -507,6 +542,7 @@ function handlers.PLAYER_LOGIN()
 	ApplyGate(true)
 	C_Timer.After(2, function()
 		ApplyGate(true)
+		RefreshIdleHud()
 	end)
 	-- Keep a fresh "before combat" mana reading while out of combat, so the
 	-- report has the mana from before the pull cast was paid for.
@@ -524,6 +560,11 @@ function handlers.PLAYER_ENTERING_WORLD()
 	if state.enabled and UnitAffectingCombat("player") and not state.inCombat then
 		StartCombat()
 	end
+	RefreshIdleHud()
+end
+
+function handlers.ZONE_CHANGED_NEW_AREA()
+	RefreshIdleHud()
 end
 
 function handlers.PLAYER_REGEN_DISABLED()
@@ -578,7 +619,7 @@ events:SetScript("OnEvent", function(_, event, ...)
 end)
 
 for _, event in ipairs({
-	"ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD",
+	"ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA",
 	"PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT",
 	"TRAIT_CONFIG_UPDATED", "ACTIVE_TALENT_GROUP_CHANGED", "SPELLS_CHANGED",
 	"PLAYER_SPECIALIZATION_CHANGED", "ACTIVE_PLAYER_SPECIALIZATION_CHANGED",

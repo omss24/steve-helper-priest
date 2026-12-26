@@ -6,6 +6,21 @@ function ns.IsHidden(value)
 	return issecretvalue and issecretvalue(value) or false
 end
 
+-- True inside a dungeon ("party") or a raid ("raid").
+function ns.InDungeonOrRaid()
+	if not IsInInstance then
+		return false
+	end
+	local ok, inInstance, instanceType = pcall(IsInInstance)
+	if not ok or ns.IsHidden(inInstance) or ns.IsHidden(instanceType) then
+		return false
+	end
+	if inInstance ~= true then
+		return false
+	end
+	return instanceType == "party" or instanceType == "raid"
+end
+
 function ns.FormatNumber(n)
 	local s = tostring(math.floor(tonumber(n) or 0))
 	local k
