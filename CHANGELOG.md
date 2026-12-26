@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1
+
+- The combat report now stays twice as long: ~24 seconds before it fades out (click to close sooner).
+
 ## 1.4.0
 
 - Report: the `HEALING DONE` line now shows the **instant** and **cast-time** totals next to the total

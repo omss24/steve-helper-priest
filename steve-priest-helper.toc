@@ -2,7 +2,7 @@
 ## Title: Steve Priest Helper
 ## Notes: Litany of Light helper for Holy Priests: last heal, mana discount, streak, mana saved, records, and a report with mana before/after combat, the fight's healing breakdown (cast-time, instant, absorbs, overheal) and mana regeneration (in and outside the 5-second rule).
 ## Author: Steve
-## Version: 1.4.0
+## Version: 1.4.1
 ## SavedVariablesPerCharacter: StevePriestHelperDB
 
 Util.lua
