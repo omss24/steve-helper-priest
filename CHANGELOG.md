@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.0
+
+- Party gate: the addon now only runs for a Priest who is in a **party or raid** (`IsInGroup`). Solo it hides
+  its HUD/report and tracks nothing; joining a party turns it on, leaving turns it off (GROUP_JOINED /
+  GROUP_LEFT / GROUP_ROSTER_UPDATE).
+- `/sph demo` still works solo (it only needs a Priest, out of combat).
+- `/sph` says `Off: solo - join a party or raid to track. /sph demo still works.`
+
 ## 1.7.1
 
 - `/sph demo` no longer needs Litany of Light: without the talent it previews the heals + mana version (last heal,

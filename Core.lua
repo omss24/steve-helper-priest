@@ -22,6 +22,7 @@ local state = {
 	manaNow = nil, -- live mana percent while in combat
 	manaAfter = nil,
 	preCombatMana = nil, -- last mana percent seen out of combat
+	grouped = nil, -- in a party or raid (the addon only runs in a group)
 }
 ns.state = state
 
@@ -244,7 +245,7 @@ local function ApplyGate(silent)
 
 	if not ns.IsPriest() then
 		local was = state.enabled
-		state.enabled, state.points, state.pct = false, 0, 0
+		state.enabled, state.points, state.pct, state.grouped = false, 0, 0, nil
 		if was then
 			state.inCombat = false
 			if ns.Regen then
@@ -265,16 +266,20 @@ local function ApplyGate(silent)
 		return -- talent data not readable yet; keep the state we had
 	end
 
-	-- Every Priest runs the addon. The talent only adds the mana saving (streak
-	-- and mana saved); without it the last heal, the live mana change, the
-	-- healing breakdown and the regen are all still tracked and shown.
+	-- The addon runs for a Priest in a party or raid. Solo it stays out of the
+	-- way (/sph demo still previews it). The talent only adds the mana saving
+	-- (streak and mana saved); without it the last heal, the live mana change,
+	-- the healing breakdown and the regen are still tracked and shown.
+	local grouped = ns.IsInParty()
 	local was = state.enabled
+	local wasGrouped = state.grouped
 	local wasPct = state.pct or 0
 	state.points = points
 	state.pct = ns.LitanyPercent(points)
-	state.enabled = true
+	state.grouped = grouped
+	state.enabled = grouped
 
-	if not was then
+	if state.enabled and not was then
 		if ns.UI then
 			ns.UI.Create()
 		end
@@ -292,23 +297,40 @@ local function ApplyGate(silent)
 		if ns.UI then
 			ns.UI.UpdateHud()
 		end
-	elseif state.pct ~= wasPct then
-		if state.pct <= 0 then
-			-- the streak and the mana saved belong to the talent
-			state.streak, state.maxStreak, state.manaSaved, state.discounts = 0, 0, 0, 0
+	elseif was and not state.enabled then
+		state.inCombat = false
+		ResetCombatStats()
+		if ns.Regen then
+			ns.Regen.Cancel()
+		end
+		if ns.UI then
+			ns.UI.HideAll()
 		end
 		if not silent then
-			if state.pct > 0 then
-				Print(("Litany of Light %d/%d (%d%% mana back)."):format(points, ns.MAX_LITANY_POINTS, state.pct))
-			else
-				Print("Litany of Light not learned - mana saving off, still tracking heals and mana.")
+			Print("Off - not in a party. (/sph demo still works solo.)")
+		end
+	elseif not state.enabled and wasGrouped == nil then
+		-- first check after login and the player is solo
+		if not silent then
+			Print("Off - not in a party. (/sph demo still works solo.)")
+		end
+	elseif state.enabled then
+		if state.pct ~= wasPct then
+			if state.pct <= 0 then
+				-- the streak and the mana saved belong to the talent
+				state.streak, state.maxStreak, state.manaSaved, state.discounts = 0, 0, 0, 0
+			end
+			if not silent then
+				if state.pct > 0 then
+					Print(("Litany of Light %d/%d (%d%% mana back)."):format(points, ns.MAX_LITANY_POINTS, state.pct))
+				else
+					Print("Litany of Light not learned - mana saving off, still tracking heals and mana.")
+				end
 			end
 		end
 		if ns.UI then
 			ns.UI.UpdateHud()
 		end
-	elseif ns.UI then
-		ns.UI.UpdateHud()
 	end
 
 	if state.enabled then
@@ -489,7 +511,7 @@ local function StopDemo()
 end
 
 local function RunDemo()
-	if not state.enabled then
+	if not ns.IsPriest() then
 		Print("The demo works for Priests only.")
 		return
 	end
@@ -675,6 +697,14 @@ local function onTalentChange()
 	-- not silent: learning or dropping Litany of Light says so once
 	ApplyGate(false)
 end
+
+local function onGroupChange()
+	-- joins / leaves say so; roster updates in between stay quiet
+	ApplyGate(false)
+end
+handlers.GROUP_JOINED = onGroupChange
+handlers.GROUP_LEFT = onGroupChange
+handlers.GROUP_ROSTER_UPDATE = onGroupChange
 handlers.TRAIT_CONFIG_UPDATED = onTalentChange
 handlers.ACTIVE_TALENT_GROUP_CHANGED = onTalentChange
 handlers.SPELLS_CHANGED = onTalentChange
@@ -709,6 +739,7 @@ end)
 
 for _, event in ipairs({
 	"ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA",
+	"GROUP_JOINED", "GROUP_LEFT", "GROUP_ROSTER_UPDATE",
 	"PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT",
 	"TRAIT_CONFIG_UPDATED", "ACTIVE_TALENT_GROUP_CHANGED", "SPELLS_CHANGED",
 	"PLAYER_SPECIALIZATION_CHANGED", "ACTIVE_PLAYER_SPECIALIZATION_CHANGED",
@@ -737,6 +768,8 @@ local function statusText()
 	local head
 	if not ns.IsPriest() then
 		head = "Off: this character is not a Priest."
+	elseif state.grouped == false then
+		head = "Off: solo - join a party or raid to track. /sph demo still works."
 	elseif not state.enabled then
 		head = "On: waiting for talent data."
 	elseif (state.pct or 0) <= 0 then

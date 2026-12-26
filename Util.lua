@@ -6,6 +6,19 @@ function ns.IsHidden(value)
 	return issecretvalue and issecretvalue(value) or false
 end
 
+-- True when the player is in a party or a raid (any group).
+function ns.IsInParty()
+	local fn = rawget(_G, "IsInGroup")
+	if not fn then
+		return false
+	end
+	local ok, grouped = pcall(fn)
+	if not ok or ns.IsHidden(grouped) then
+		return false
+	end
+	return grouped == true
+end
+
 -- True inside a dungeon ("party") or a raid ("raid").
 function ns.InDungeonOrRaid()
 	if not IsInInstance then
