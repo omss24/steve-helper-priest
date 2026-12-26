@@ -539,6 +539,14 @@ local function applyBreakdown(b, regen, mana)
 			line.label:SetText(item.label)
 			line.value:SetText(item.value)
 			line:Show()
+			if item.header and line.value.GetStringWidth then
+				-- Long header values (the healing split) drop to 12 pt rather than
+				-- run into the label on the left.
+				local used = (line.label:GetStringWidth() or 0) + (line.value:GetStringWidth() or 0)
+				if used + 12 > SUMMARY_W - 32 then
+					line.value:SetFont(FONT, 12, "OUTLINE")
+				end
+			end
 			lastTop = y
 			y = y + SUMMARY_ROW_STEP
 		else

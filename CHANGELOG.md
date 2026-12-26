@@ -3,7 +3,8 @@
 ## 1.4.0
 
 - Report: the `HEALING DONE` line now shows the **instant** and **cast-time** totals next to the total
-  (`12,800  (instant 3,100 / cast 9,700)`).
+  (`12,800  (instant 3,100 / cast 9,700)`). The value drops to 12 pt if the numbers get too wide for the
+  line.
 - Report: moved to the right side of the screen (24 px from the edge, vertically centred) so it no longer sits
   on top of the need/greed loot roll frame.
 

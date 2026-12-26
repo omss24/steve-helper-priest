@@ -1,50 +1,45 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="764" height="460" viewBox="0 0 764 460">
 <rect width="764" height="460" fill="#14111c"/>
-<text x="24" y="28" font-family="Verdana, sans-serif" font-size="13" fill="#a89e8a">In combat (HUD)</text>
-<text x="360" y="28" font-family="Verdana, sans-serif" font-size="13" fill="#a89e8a">After combat (report, all blocks)</text>
+<text x="24" y="28" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="13" fill="#a89e8a">In combat (HUD)</text>
+<text x="360" y="28" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="13" fill="#a89e8a">After combat (report, all blocks)</text>
 <rect x="24" y="44" width="300" height="146" rx="3" fill="#0a0814" stroke="#b88c38" stroke-width="1.5"/>
-<text x="36" y="65" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#ffd133" text-anchor="start" font-weight="normal">LITANY OF LIGHT</text>
-<text x="312" y="65" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="11" fill="#ffd133" text-anchor="end" font-weight="normal">2/2  -  10%</text>
-<text x="36" y="96" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="30" fill="#ffffff" text-anchor="start" font-weight="normal">7</text>
-<text x="58" y="100" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="11" fill="#a89e8a" text-anchor="start" font-weight="normal">STREAK</text>
-<text x="312" y="93" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="11" fill="#a89e8a" text-anchor="end" font-weight="normal">MAX 9</text>
-<text x="36" y="124" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#ffffff" text-anchor="start" font-weight="normal">Last heal: Renew</text>
-<text x="312" y="124" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#59ff73" text-anchor="end" font-weight="normal">+12 MANA</text>
-<text x="36" y="178" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#ffd133" text-anchor="start" font-weight="normal">Mana saved: 45</text>
-<text x="312" y="178" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="10" fill="#a89e8a" text-anchor="end" font-weight="normal">Record: 12 streak / 215 mana</text>
-<text x="174" y="38" font-family="Verdana, sans-serif" font-size="18" fill="#59ff73" fill-opacity="0.85" text-anchor="middle">+12 MANA</text>
+<text x="36" y="65" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffd133" text-anchor="start">LITANY OF LIGHT</text>
+<text x="312" y="65" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="11" fill="#ffd133" text-anchor="end">2/2  -  10%</text>
+<text x="36" y="96" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="30" fill="#ffffff" text-anchor="start">7</text>
+<text x="58" y="100" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="11" fill="#a89e8a" text-anchor="start">STREAK</text>
+<text x="312" y="93" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="11" fill="#a89e8a" text-anchor="end">MAX 9</text>
+<text x="36" y="124" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffffff" text-anchor="start">Last heal: Renew</text>
+<text x="312" y="124" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#59ff73" text-anchor="end">+12 MANA</text>
+<text x="36" y="178" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffd133" text-anchor="start">Mana saved: 45</text>
+<text x="312" y="178" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="10" fill="#a89e8a" text-anchor="end">Record: 12 streak / 215 mana</text>
+<text x="174" y="38" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="18" fill="#59ff73" fill-opacity="0.85" text-anchor="middle">+12 MANA</text>
 <rect x="360" y="44" width="380" height="367" rx="3" fill="#0a0814" stroke="#b88c38" stroke-width="1.5"/>
-<text x="550" y="72" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="16" fill="#ffd133" text-anchor="middle" font-weight="normal">COMBAT REPORT</text>
-<text x="465" y="103" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="11" fill="#a89e8a" text-anchor="middle" font-weight="normal">MAX STREAK</text>
-<text x="465" y="134" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="30" fill="#ffffff" text-anchor="middle" font-weight="normal">7</text>
-<text x="635" y="103" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="11" fill="#a89e8a" text-anchor="middle" font-weight="normal">MANA SAVED</text>
-<text x="635" y="134" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="30" fill="#ffd133" text-anchor="middle" font-weight="normal">45</text>
-<text x="465" y="158" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#59ff73" text-anchor="middle" font-weight="normal">NEW RECORD!</text>
+<text x="550" y="72" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="16" fill="#ffd133" text-anchor="middle">COMBAT REPORT</text>
+<text x="465" y="103" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="11" fill="#a89e8a" text-anchor="middle">MAX STREAK</text>
+<text x="465" y="134" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="30" fill="#ffffff" text-anchor="middle">7</text>
+<text x="635" y="103" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="11" fill="#a89e8a" text-anchor="middle">MANA SAVED</text>
+<text x="635" y="134" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="30" fill="#ffd133" text-anchor="middle">45</text>
+<text x="465" y="158" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#59ff73" text-anchor="middle">NEW RECORD!</text>
 <line x1="374" y1="163" x2="726" y2="163" stroke="#b88c38" stroke-opacity="0.45" stroke-width="1"/>
-<text x="376" y="181" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#ffffff" text-anchor="start" font-weight="normal">Mana before combat</text>
-<text x="724" y="181" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#ffffff" text-anchor="end" font-weight="normal">100%</text>
-<text x="376" y="201" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#ffffff" text-anchor="start" font-weight="normal">Mana after combat</text>
-<text x="724" y="201" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#ff7366" text-anchor="end" font-weight="normal">(-13%)</text>
-<text x="684.4" y="201" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#ffffff" text-anchor="end" font-weight="normal">87%  </text>
-<text x="376" y="227" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#a89e8a" text-anchor="start" font-weight="normal">HEALING DONE</text>
-<text x="724" y="227" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="14" fill="#ffffff" text-anchor="end" font-weight="normal">12,800</text>
-<text x="376" y="247" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#ffffff" text-anchor="start" font-weight="normal">Cast-time heals</text>
-<text x="724" y="247" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#9c9488" text-anchor="end" font-weight="normal">  (overheal 700)</text>
-<text x="618.4" y="247" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#ffffff" text-anchor="end" font-weight="normal">9,700</text>
-<text x="376" y="267" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#ffffff" text-anchor="start" font-weight="normal">Instant heals</text>
-<text x="724" y="267" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#9c9488" text-anchor="end" font-weight="normal">  (overheal 350)</text>
-<text x="618.4" y="267" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#ffffff" text-anchor="end" font-weight="normal">3,100</text>
-<text x="376" y="287" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#ffffff" text-anchor="start" font-weight="normal">Shield absorb</text>
-<text x="724" y="287" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#ffffff" text-anchor="end" font-weight="normal">2,400</text>
-<text x="376" y="313" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#a89e8a" text-anchor="start" font-weight="normal">MANA REGEN</text>
-<text x="724" y="313" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="14" fill="#ffffff" text-anchor="end" font-weight="normal">150</text>
-<text x="376" y="333" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#ffffff" text-anchor="start" font-weight="normal">In 5s rule (casting)</text>
-<text x="724" y="333" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#9c9488" text-anchor="end" font-weight="normal">  (7s)</text>
-<text x="684.4" y="333" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#ffffff" text-anchor="end" font-weight="normal">0</text>
-<text x="376" y="353" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#ffffff" text-anchor="start" font-weight="normal">Outside 5s rule</text>
-<text x="724" y="353" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#9c9488" text-anchor="end" font-weight="normal">  (3s)</text>
-<text x="684.4" y="353" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="12" fill="#ffffff" text-anchor="end" font-weight="normal">150</text>
-<text x="550" y="379" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="normal">Best: 12 streak / 215 mana</text>
-<text x="550" y="397" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="10" fill="#a89e8a" text-anchor="middle" font-weight="normal">Lifetime saved: 430 mana in 5 fights</text>
-<text x="24" y="448" font-family="Verdana, sans-serif" font-size="10" fill="#6b6472">Layout preview, not an in-game screenshot.</text>
+<text x="376" y="181" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#a89e8a" text-anchor="start">Mana before combat</text>
+<text xml:space="preserve" x="724" y="181" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffffff" text-anchor="end">100%</text>
+<text x="376" y="201" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffffff" text-anchor="start">Mana after combat</text>
+<text xml:space="preserve" x="724" y="201" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffffff" text-anchor="end">87%  <tspan fill="#ff7366" font-size="12">(-13%)</tspan></text>
+<text x="376" y="227" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#a89e8a" text-anchor="start">HEALING DONE</text>
+<text xml:space="preserve" x="724" y="227" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="14" fill="#ffffff" text-anchor="end">12,800<tspan fill="#9c9488" font-size="12">  (instant 3,100 / cast 9,700)</tspan></text>
+<text x="376" y="247" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffffff" text-anchor="start">Cast-time heals</text>
+<text xml:space="preserve" x="724" y="247" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffffff" text-anchor="end">9,700<tspan fill="#9c9488" font-size="12">  (overheal 700)</tspan></text>
+<text x="376" y="267" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffffff" text-anchor="start">Instant heals</text>
+<text xml:space="preserve" x="724" y="267" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffffff" text-anchor="end">3,100<tspan fill="#9c9488" font-size="12">  (overheal 350)</tspan></text>
+<text x="376" y="287" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffffff" text-anchor="start">Shield absorb</text>
+<text xml:space="preserve" x="724" y="287" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffffff" text-anchor="end">2,400</text>
+<text x="376" y="313" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#a89e8a" text-anchor="start">MANA REGEN</text>
+<text xml:space="preserve" x="724" y="313" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="14" fill="#ffffff" text-anchor="end">150</text>
+<text x="376" y="333" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffffff" text-anchor="start">In 5s rule (casting)</text>
+<text xml:space="preserve" x="724" y="333" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffffff" text-anchor="end">0<tspan fill="#9c9488" font-size="12">  (7s)</tspan></text>
+<text x="376" y="353" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffffff" text-anchor="start">Outside 5s rule</text>
+<text xml:space="preserve" x="724" y="353" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffffff" text-anchor="end">150<tspan fill="#9c9488" font-size="12">  (3s)</tspan></text>
+<text x="550" y="379" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="11" fill="#ffffff" text-anchor="middle">Best: 12 streak / 215 mana</text>
+<text x="550" y="397" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="10" fill="#a89e8a" text-anchor="middle">Lifetime saved: 430 mana in 5 fights</text>
+<text x="24" y="448" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="10" fill="#6b6472">Layout preview, not an in-game screenshot.</text>
 </svg>
