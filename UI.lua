@@ -20,7 +20,7 @@ local SUMMARY_LINE_TOP = 125 -- y of the first breakdown line
 local SUMMARY_ROW_STEP = 20
 local SUMMARY_LINE_POOL = 12
 local DEFAULT_X, DEFAULT_Y = 0, 180
-local SUMMARY_SECONDS = 24
+local SUMMARY_SECONDS = 60
 
 local hud, titleText, rankText
 local streakHolder, streakValue, streakLabel, streakMax

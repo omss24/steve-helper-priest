@@ -25,7 +25,7 @@ mana the fight regenerated and how much mana you had before and after.
   - A `+N MANA` pop rises and fades on every discounted heal; the streak number pulses and changes colour as it
     grows (3 = green, 6 = blue, 10 = purple, 15 = orange).
 - **After combat** it shows a **combat report** on the right side of the screen (vertically centred, 24 px from
-  the edge, so it does not cover the need/greed loot roll frame). It stays ~24 seconds (click to close sooner):
+  the edge, so it does not cover the need/greed loot roll frame). It stays ~1 minute (click to close sooner):
   - the fight's **max streak** and **mana saved**, with `NEW RECORD!` badges,
   - **mana % before combat** and **after combat**, with the difference in green when the fight gained mana and
     red when it spent it,
