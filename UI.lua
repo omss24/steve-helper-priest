@@ -339,7 +339,8 @@ local function buildSummary()
 	summary = createPanel("StevePriestHelperSummary")
 	summary:SetFrameStrata("DIALOG")
 	summary:SetSize(SUMMARY_W, SUMMARY_H)
-	summary:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
+	-- Right side of the screen so it does not sit on top of the loot roll (need/greed) frame.
+	summary:SetPoint("RIGHT", UIParent, "RIGHT", -24, 0)
 	summary:EnableMouse(true)
 	summary:SetScript("OnMouseDown", function()
 		UI.HideSummary()
@@ -476,7 +477,12 @@ local function applyBreakdown(b, regen, mana)
 
 	if b and ((b.total or 0) > 0 or (b.absorb or 0) > 0) then
 		local total = b.split and ((b.cast or 0) + (b.instant or 0)) or (b.total or 0)
-		lines[#lines + 1] = { header = true, label = "HEALING DONE", value = ns.FormatNumber(total) }
+		local headValue = ns.FormatNumber(total)
+		if b.split then
+			headValue = headValue .. ("  |cff9c9488(instant %s / cast %s)|r"):format(
+				ns.FormatNumber(b.instant or 0), ns.FormatNumber(b.cast or 0))
+		end
+		lines[#lines + 1] = { header = true, label = "HEALING DONE", value = headValue }
 		if b.split then
 			lines[#lines + 1] = { label = "Cast-time heals", value = ns.FormatNumber(b.cast or 0) .. overhealSuffix(b.castOverheal, b) }
 			lines[#lines + 1] = { label = "Instant heals", value = ns.FormatNumber(b.instant or 0) .. overhealSuffix(b.instantOverheal, b) }

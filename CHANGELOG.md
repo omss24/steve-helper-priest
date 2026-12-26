@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0
+
+- Report: the `HEALING DONE` line now shows the **instant** and **cast-time** totals next to the total
+  (`12,800  (instant 3,100 / cast 9,700)`).
+- Report: moved to the right side of the screen (24 px from the edge, vertically centred) so it no longer sits
+  on top of the need/greed loot roll frame.
+
 ## 1.3.0
 
 - Report: mana % before combat and after combat, with the difference in green (gained) or red (spent).

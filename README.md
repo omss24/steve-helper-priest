@@ -24,14 +24,16 @@ mana the fight regenerated and how much mana you had before and after.
   - your record line.
   - A `+N MANA` pop rises and fades on every discounted heal; the streak number pulses and changes colour as it
     grows (3 = green, 6 = blue, 10 = purple, 15 = orange).
-- **After combat** it shows a **combat report** that stays ~12 seconds (click to close sooner):
+- **After combat** it shows a **combat report** on the right side of the screen (vertically centred, 24 px from
+  the edge, so it does not cover the need/greed loot roll frame). It stays ~12 seconds (click to close sooner):
   - the fight's **max streak** and **mana saved**, with `NEW RECORD!` badges,
   - **mana % before combat** and **after combat**, with the difference in green when the fight gained mana and
     red when it spent it,
-  - the **healing breakdown** from the game's built-in damage meter: total, **cast-time heals**
-    (Heal, Greater Heal, Flash Heal, Prayer of Healing, Penance), **instant heals** (Renew and its ticks,
-    Prayer of Mending, Holy Nova, Desperate Prayer, procs), **shield absorb** (Power Word: Shield and other
-    absorbs), and the **overheal** of each heal row when the client reports it,
+  - the **healing breakdown** from the game's built-in damage meter: the **HEALING DONE** line with the total
+    plus the **instant** and **cast-time** totals (`12,800  (instant 3,100 / cast 9,700)`), then
+    **cast-time heals** (Heal, Greater Heal, Flash Heal, Prayer of Healing, Penance), **instant heals**
+    (Renew and its ticks, Prayer of Mending, Holy Nova, Desperate Prayer, procs), **shield absorb**
+    (Power Word: Shield and other absorbs), and the **overheal** of each heal row when the client reports it,
   - the **mana regen** split by the 5-second rule: `In 5s rule (casting)` and `Outside 5s rule`, each with the
     seconds the fight spent there.
 - Keeps **per-character records**: best streak, best mana saved in one fight, lifetime mana saved, fights.
