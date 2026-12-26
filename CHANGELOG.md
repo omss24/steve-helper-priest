@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0
+
+- In-combat HUD: the streak is gone from the live panel (it is still tracked, saved in the records and shown
+  on the combat report). In its place the HUD shows the **live mana change since the fight started**
+  (`-13%` red, `+4%` green) with the mana % you started at, refreshed on power updates and every second.
+- The `+N MANA` pop is unchanged; the mana delta pulses on each discount.
+
 ## 1.5.0
 
 - Dungeon / raid: between pulls a small panel sits at the HUD's position (top-aligned, same saved spot) and shows

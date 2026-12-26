@@ -18,12 +18,14 @@ mana the fight regenerated and how much mana you had before and after.
   (rank 1 = 5% mana back, rank 2 = 10%).
 - Tracks the last healing spell cast — the talent's "previous heal" (ranks of one spell count as the same spell).
 - **While in combat** it shows:
-  - the current **streak** of consecutive discounted heals, and the best streak this fight,
+  - the **live mana change** since the fight started (`-13%` in red, `+4%` in green), with the mana % you
+    started the fight at,
   - the **last heal** and whether it got the **mana discount** (`+N MANA`, or why not),
   - the **mana saved** this fight,
   - your record line.
-  - A `+N MANA` pop rises and fades on every discounted heal; the streak number pulses and changes colour as it
-    grows (3 = green, 6 = blue, 10 = purple, 15 = orange).
+  - A `+N MANA` pop rises and fades on every discounted heal, and the mana delta pulses on each discount.
+  - The **streak** is still counted in the background (it is part of the records and the combat report), it is
+    just not shown on the live HUD.
 - **In dungeons and raids, between pulls**: a small panel sits at the HUD's position (top-aligned with it, same
   saved spot — drag it or the HUD, they move together) showing the **last heal** you cast and the hint that any
   different spell gets the bonus. Tanks pull fast, so this keeps the talent's "previous heal" in sight while you

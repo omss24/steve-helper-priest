@@ -19,6 +19,7 @@ local state = {
 	casts = 0,
 	discounts = 0,
 	manaBefore = nil, -- mana percent when the fight started
+	manaNow = nil, -- live mana percent while in combat
 	manaAfter = nil,
 	preCombatMana = nil, -- last mana percent seen out of combat
 }
@@ -58,8 +59,10 @@ local function ManaPercent()
 	end
 	return math.floor(power / maxPower * 100 + 0.5)
 end
+ns.ManaPercent = ManaPercent
 
 local function ResetCombatStats()
+	state.manaNow = nil
 	state.streak = 0
 	state.maxStreak = 0
 	state.manaSaved = 0
@@ -76,6 +79,7 @@ local function StartCombat()
 	state.inCombat = true
 	ResetCombatStats()
 	state.manaBefore = state.preCombatMana or ManaPercent()
+	state.manaNow = state.manaBefore
 	state.manaAfter = nil
 	state.preCombatMana = nil
 	if ns.Regen then
@@ -434,6 +438,12 @@ local function demoBreakdown()
 	return b
 end
 
+local DEMO_TOTAL_COST = 0
+for _, cast in ipairs(DEMO_CASTS) do
+	DEMO_TOTAL_COST = DEMO_TOTAL_COST + (cast[2] or 0)
+end
+local DEMO_MANA_SPENT = 14 -- the demo fight spends 14% mana (100% -> 86%)
+
 local demoToken = 0
 
 local function StopDemo()
@@ -471,6 +481,9 @@ local function RunDemo()
 		manaSaved = 0,
 		casts = 0,
 		discounts = 0,
+		manaBefore = 100,
+		manaNow = 100,
+		spentCost = 0,
 	}
 
 	ns.UI.HideSummary(true)
@@ -512,6 +525,8 @@ local function RunDemo()
 			RefreshIdleHud()
 			return
 		end
+		demo.spentCost = demo.spentCost + (cast[2] or 0)
+		demo.manaNow = 100 - math.floor(demo.spentCost * DEMO_MANA_SPENT / DEMO_TOTAL_COST + 0.5)
 		local applied = ApplyHealCast(demo, cast[1], cast[2], GetTime())
 		if applied then
 			ns.UI.OnDiscount(cast[1], demo.lastGain, demo)
@@ -530,6 +545,7 @@ end
 local events = CreateFrame("Frame")
 local handlers = {}
 local sentTo
+local RefreshManaNow
 
 function handlers.ADDON_LOADED(name)
 	if name == ADDON_NAME then
@@ -548,10 +564,40 @@ function handlers.PLAYER_LOGIN()
 	-- report has the mana from before the pull cast was paid for.
 	if C_Timer and C_Timer.NewTicker then
 		C_Timer.NewTicker(1.0, function()
-			if state.enabled and not state.inCombat then
+			if not state.enabled then
+				return
+			end
+			if state.inCombat then
+				RefreshManaNow()
+			else
 				state.preCombatMana = ManaPercent()
 			end
 		end)
+	end
+end
+
+-- While in combat the HUD shows the live mana change; this re-reads it and only
+-- redraws when the whole percentage actually moved.
+RefreshManaNow = function()
+	local pct = ManaPercent()
+	if pct == state.manaNow then
+		return
+	end
+	state.manaNow = pct
+	if state.inCombat and ns.UI and ns.UI.UpdateHud then
+		ns.UI.UpdateHud(state)
+	end
+end
+
+function handlers.UNIT_POWER_FREQUENT(unit, powerToken)
+	if unit and unit ~= "player" then
+		return
+	end
+	if powerToken and powerToken ~= "MANA" then
+		return
+	end
+	if state.enabled and state.inCombat then
+		RefreshManaNow()
 	end
 end
 
@@ -631,9 +677,11 @@ end
 if events.RegisterUnitEvent then
 	pcall(events.RegisterUnitEvent, events, "UNIT_SPELLCAST_SUCCEEDED", "player")
 	pcall(events.RegisterUnitEvent, events, "UNIT_SPELLCAST_SENT", "player")
+	pcall(events.RegisterUnitEvent, events, "UNIT_POWER_FREQUENT", "player")
 else
 	pcall(events.RegisterEvent, events, "UNIT_SPELLCAST_SUCCEEDED")
 	pcall(events.RegisterEvent, events, "UNIT_SPELLCAST_SENT")
+	pcall(events.RegisterEvent, events, "UNIT_POWER_FREQUENT")
 end
 
 -- ---------------------------------------------------------------------------

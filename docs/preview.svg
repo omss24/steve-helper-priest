@@ -4,11 +4,9 @@
 <rect x="24" y="44" width="300" height="146" rx="3" fill="#0a0814" stroke="#b88c38" stroke-width="1.5"/>
 <text x="36" y="65" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffd133" text-anchor="start">LITANY OF LIGHT</text>
 <text x="312" y="65" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="11" fill="#ffd133" text-anchor="end">2/2  -  10%</text>
-<text x="36" y="96" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="30" fill="#ffffff" text-anchor="start">7</text>
-<text x="58" y="100" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="11" fill="#a89e8a" text-anchor="start">STREAK</text>
-<text x="312" y="93" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="11" fill="#a89e8a" text-anchor="end">MAX 9</text>
+<text x="36" y="96" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="26" fill="#ff7366" text-anchor="start">-13%<tspan dx="8" dy="2" font-size="11" fill="#a89e8a">MANA  from 100%</tspan></text>
 <text x="36" y="124" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffffff" text-anchor="start">Last heal: Renew</text>
-<text x="312" y="124" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#59ff73" text-anchor="end">+12 MANA</text>
+<text x="312" y="124" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#59ff73" text-anchor="end">+3 MANA</text>
 <text x="36" y="178" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffd133" text-anchor="start">Mana saved: 45</text>
 <text x="312" y="178" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="10" fill="#a89e8a" text-anchor="end">Record: 12 streak / 215 mana</text>
 <text x="174" y="38" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="18" fill="#59ff73" fill-opacity="0.85" text-anchor="middle">+12 MANA</text>

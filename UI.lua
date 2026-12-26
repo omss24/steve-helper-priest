@@ -23,9 +23,9 @@ local DEFAULT_X, DEFAULT_Y = 0, 180
 local SUMMARY_SECONDS = 60
 
 local hud, titleText, rankText
-local streakHolder, streakValue, streakLabel, streakMax
+local manaHolder, manaValue, manaLabel
 local lastText, gainText, savedText, recordText
-local floatLabel, floatGroup, streakGroup
+local floatLabel, floatGroup, manaGroup
 local hudFadeIn, hudFadeOut
 
 local IDLE_H = 76 -- between-fights panel height (same width as the HUD)
@@ -171,23 +171,19 @@ function UI.Create()
 	rankText:SetPoint("TOPRIGHT", -12, -9)
 	rankText:SetJustifyH("RIGHT")
 
-	streakHolder = CreateFrame("Frame", nil, hud)
-	streakHolder:SetSize(90, 34)
-	streakHolder:SetPoint("TOPLEFT", 12, -26)
-	streakHolder:SetScale(1)
+	-- Live mana change since the fight started.
+	manaHolder = CreateFrame("Frame", nil, hud)
+	manaHolder:SetSize(120, 34)
+	manaHolder:SetPoint("TOPLEFT", 12, -26)
+	manaHolder:SetScale(1)
 
-	streakValue = newText(streakHolder, 30, WHITE)
-	streakValue:SetPoint("LEFT", 0, 0)
-	streakValue:SetText("0")
+	manaValue = newText(manaHolder, 26, WHITE)
+	manaValue:SetPoint("LEFT", 0, 0)
+	manaValue:SetText("0%")
 
-	streakLabel = newText(streakHolder, 11, MUTED)
-	streakLabel:SetPoint("LEFT", streakValue, "RIGHT", 6, -6)
-	streakLabel:SetText("STREAK")
-
-	streakMax = newText(hud, 11, MUTED)
-	streakMax:SetPoint("TOPRIGHT", -12, -38)
-	streakMax:SetJustifyH("RIGHT")
-	streakMax:SetText("MAX 0")
+	manaLabel = newText(manaHolder, 11, MUTED)
+	manaLabel:SetPoint("LEFT", manaValue, "RIGHT", 6, -6)
+	manaLabel:SetText("MANA")
 
 	lastText = newText(hud, 12, WHITE)
 	lastText:SetPoint("TOPLEFT", 12, -68)
@@ -223,8 +219,8 @@ function UI.Create()
 		floatLabel:SetAlpha(0)
 	end)
 
-	streakGroup = streakHolder:CreateAnimationGroup()
-	local scale = streakGroup:CreateAnimation("Scale")
+	manaGroup = manaHolder:CreateAnimationGroup()
+	local scale = manaGroup:CreateAnimation("Scale")
 	if scale.SetScaleFrom then
 		scale:SetScaleFrom(1.4, 1.4)
 		scale:SetScaleTo(1, 1)
@@ -233,8 +229,8 @@ function UI.Create()
 	end
 	scale:SetDuration(0.16)
 	scale:SetSmoothing("OUT")
-	streakGroup:SetScript("OnFinished", function()
-		streakHolder:SetScale(1)
+	manaGroup:SetScript("OnFinished", function()
+		manaHolder:SetScale(1)
 	end)
 
 	hudFadeIn = hud:CreateAnimationGroup()
@@ -306,13 +302,13 @@ local function showFloat(text, color)
 	floatGroup:Play()
 end
 
-local function pulseStreak()
-	if not streakGroup then
+local function pulseMana()
+	if not manaGroup then
 		return
 	end
-	streakHolder:SetScale(1)
-	streakGroup:Stop()
-	streakGroup:Play()
+	manaHolder:SetScale(1)
+	manaGroup:Stop()
+	manaGroup:Play()
 end
 
 function UI.UpdateHud(st)
@@ -324,10 +320,31 @@ function UI.UpdateHud(st)
 
 	rankText:SetText(("%d/%d  -  %d%%"):format(st.points or 0, ns.MAX_LITANY_POINTS or 2, st.pct or 0))
 
-	local streak = st.streak or 0
-	streakValue:SetText(tostring(streak))
-	setColor(streakValue, streakColor(streak))
-	streakMax:SetText(("MAX %d"):format(st.maxStreak or 0))
+	-- Live mana change since the fight started: the reading is taken fresh for
+	-- the real fight, the demo keeps its own sample value.
+	local nowPct = st.manaNow
+	if st == ns.state and ns.ManaPercent then
+		nowPct = ns.ManaPercent()
+	end
+	st.manaNow = nowPct
+
+	local before = st.manaBefore
+	if before and nowPct then
+		local diff = nowPct - before
+		manaValue:SetText(diff > 0 and ("+%d%%"):format(diff) or ("%d%%"):format(diff))
+		if diff > 0 then
+			setColor(manaValue, GREEN)
+		elseif diff < 0 then
+			setColor(manaValue, RED)
+		else
+			setColor(manaValue, WHITE)
+		end
+		manaLabel:SetText(("MANA  from %d%%"):format(before))
+	else
+		manaValue:SetText("-")
+		setColor(manaValue, MUTED)
+		manaLabel:SetText("MANA")
+	end
 
 	if st.lastHeal then
 		lastText:SetText("Last heal: " .. st.lastHeal)
@@ -356,7 +373,7 @@ function UI.OnDiscount(name, gain, st)
 	st = st or ns.state
 	UI.UpdateHud(st)
 	showFloat("+" .. ns.FormatNumber(gain or 0) .. " MANA", GREEN)
-	pulseStreak()
+	pulseMana()
 end
 
 function UI.OnNoDiscount(name, kind, st)
