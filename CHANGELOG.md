@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.1
+
+- `/sph demo` no longer needs Litany of Light: without the talent it previews the heals + mana version (last heal,
+  live mana delta, `Heals cast`, and the report without the streak / mana saved columns). With the talent it is
+  the same demo as before. Still refused for non-Priests and in combat.
+
 ## 1.7.0
 
 - Talent gate refactored: the addon now runs for **any Priest**; Litany of Light only switches the mana saving on.

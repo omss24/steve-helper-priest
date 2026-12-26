@@ -490,11 +490,7 @@ end
 
 local function RunDemo()
 	if not state.enabled then
-		Print("The demo needs a Priest with Litany of Light.")
-		return
-	end
-	if (state.pct or 0) <= 0 then
-		Print("The demo needs Litany of Light learned (1 or 2 points).")
+		Print("The demo works for Priests only.")
 		return
 	end
 	if state.inCombat then
@@ -540,6 +536,9 @@ local function RunDemo()
 			local db = ns.db or {}
 			ns.UI.HideHud()
 			ns.UI.ShowSummary({
+				-- without the talent the demo is the heals + mana preview:
+				-- no streak, no mana saved, no record columns in the report
+				hasTalent = (demo.pct or 0) > 0,
 				maxStreak = demo.maxStreak,
 				manaSaved = demo.manaSaved,
 				casts = demo.casts,
@@ -567,9 +566,13 @@ local function RunDemo()
 		demo.spentCost = demo.spentCost + (cast[2] or 0)
 		demo.manaNow = 100 - math.floor(demo.spentCost * DEMO_MANA_SPENT / DEMO_TOTAL_COST + 0.5)
 		local applied = ApplyHealCast(demo, cast[1], cast[2], GetTime())
-		if applied then
+		if applied == nil then
+			-- echo of the previous cast, nothing to redraw
+		elseif (demo.pct or 0) <= 0 then
+			ns.UI.UpdateHud(demo)
+		elseif applied then
 			ns.UI.OnDiscount(cast[1], demo.lastGain, demo)
-		elseif applied == false then
+		else
 			ns.UI.OnNoDiscount(cast[1], demo.lastKind, demo)
 		end
 		C_Timer.After(1.0, step)

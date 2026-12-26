@@ -69,7 +69,7 @@ Then `/reload` in game (or restart the client).
 | Command | Action |
 | --- | --- |
 | `/sph` | Status and records |
-| `/sph demo` | Preview the HUD and the report out of combat (does not touch records) |
+| `/sph demo` | Preview the HUD and the report out of combat (does not touch records). Shows the talent version when you have Litany of Light, or the heals + mana version without it |
 | `/sph meter` | Show the game's damage meter numbers for the current session (per-spell healing, surplus/overheal) |
 | `/sph regen` | Show your current mana regen rates (outside / inside the 5-second rule) |
 | `/sph reset` | Clear your records |
