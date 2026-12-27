@@ -49,11 +49,26 @@ function ns.FormatTime(seconds)
 	return ("%d:%02d"):format(m, s)
 end
 
+-- Thousands and millions with one decimal: 980 stays "980", then 1k, 1.5k,
+-- 12.8k, 2.3m (a value that would round up to 1000k turns into "1m").
+local function withSuffix(value, suffix)
+	local rounded = math.floor(value * 10 + 0.5) / 10
+	if rounded >= 1000 and suffix == "k" then
+		return withSuffix(value / 1000, "m")
+	end
+	local text = ("%.1f"):format(rounded)
+	if text:sub(-2) == ".0" then
+		text = text:sub(1, -3)
+	end
+	return text .. suffix
+end
+
 function ns.FormatNumber(n)
-	local s = tostring(math.floor(tonumber(n) or 0))
-	local k
-	repeat
-		s, k = s:gsub("^(%d+)(%d%d%d)", "%1,%2")
-	until k == 0
-	return s
+	n = tonumber(n) or 0
+	if n >= 1000 then
+		return withSuffix(n / 1000, "k")
+	elseif n <= -1000 then
+		return "-" .. withSuffix(-n / 1000, "k")
+	end
+	return tostring(math.floor(n))
 end

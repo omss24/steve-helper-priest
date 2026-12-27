@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.5
+
+- Numbers of 1,000 and up are shown shortened with a `k` (and `m` past a million), like the game's own UI:
+  `980` stays `980`, `1000` -> `1k`, `1500` -> `1.5k`, `12800` -> `12.8k`, `2300000` -> `2.3m`. Applies to
+  the HUD, the combat report (healing done and its instant / cast split, overheal, shield absorb, mana regen,
+  mana saved, the footer), the dungeon / raid report and the chat summary lines.
+
 ## 1.10.4
 
 - Live combat HUD: the mana % is now coloured **red** while you are below the mana the fight started with and

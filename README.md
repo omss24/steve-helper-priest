@@ -44,7 +44,7 @@ mana the fight regenerated and how much mana you had before and after.
   - **mana % before combat** and **after combat**, with the difference in green when the fight gained mana and
     red when it spent it,
   - the **healing breakdown** from the game's built-in damage meter: the **HEALING DONE** line with the total
-    plus the **instant** and **cast-time** totals (`12,800  (instant 3,100 / cast 9,700)`), then
+    plus the **instant** and **cast-time** totals (`12.8k  (instant 3.1k / cast 9.7k)`), then
     **cast-time heals** (Heal, Greater Heal, Flash Heal, Prayer of Healing, Penance), **instant heals**
     (Renew and its ticks, Prayer of Mending, Holy Nova, Desperate Prayer, procs), **shield absorb**
     (Power Word: Shield and other absorbs), and the **overheal** of each heal row when the client reports it,
@@ -54,6 +54,8 @@ mana the fight regenerated and how much mana you had before and after.
   time in combat, total healing (cast-time / instant / absorb / overheal), the top heal, heals cast, and with
   Litany of Light the best streak, the mana saved and the discounted heals, plus the average mana (in fights
   and over the run) when the client allows reading it and the mana start -> end readings.
+- **Large numbers are shortened** the way the game's own UI does: `980` stays `980`, then `1k`, `1.5k`,
+  `12.8k`, `2.3m` — in the HUD, the combat and run reports, and the chat lines.
 - Keeps **per-character records**: best streak, best mana saved in one fight, lifetime mana saved, fights, best
   run healing, best run streak, runs finished.
 - One-line summaries are also printed to chat so the numbers survive the report fading.
