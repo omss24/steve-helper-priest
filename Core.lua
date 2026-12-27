@@ -468,6 +468,9 @@ local function ApplyGate(silent)
 			if ns.Regen then
 				ns.Regen.Cancel()
 			end
+			if ns.Shield then
+				ns.Shield.Clear()
+			end
 			if ns.UI then
 				ns.UI.HideAll()
 			end
@@ -519,6 +522,9 @@ local function ApplyGate(silent)
 		ResetCombatStats()
 		if ns.Regen then
 			ns.Regen.Cancel()
+		end
+		if ns.Shield then
+			ns.Shield.Clear()
 		end
 		if ns.UI then
 			ns.UI.HideAll()
@@ -761,6 +767,9 @@ local demoToken = 0
 
 local function StopDemo()
 	demoToken = demoToken + 1
+	if ns.Shield then
+		ns.Shield.SetDemo(nil)
+	end
 	if ns.UI then
 		ns.UI.HideAll()
 	end
@@ -802,6 +811,10 @@ local function RunDemo()
 	ns.UI.HideSummary(true)
 	ns.UI.ShowHud()
 	ns.UI.UpdateHud(demo)
+	if ns.Shield then
+		ns.Shield.SetDemo({ { name = "Tank", seconds = 8 }, { name = "Mage", ready = true } })
+		ns.UI.UpdateShieldPanel()
+	end
 
 	local i = 0
 	local function step()
@@ -812,6 +825,10 @@ local function RunDemo()
 		local cast = DEMO_CASTS[i]
 		if not cast then
 			local db = ns.db or {}
+			if ns.Shield then
+				ns.Shield.SetDemo(nil)
+				ns.UI.UpdateShieldPanel()
+			end
 			ns.UI.HideHud()
 			ns.UI.ShowSummary({
 				-- without the talent the demo is the heals + mana preview:
@@ -861,6 +878,7 @@ local function RunDemo()
 		else
 			ns.UI.OnNoDiscount(cast[1], demo.lastKind, demo)
 		end
+		ns.UI.UpdateShieldPanel()
 		C_Timer.After(1.0, step)
 	end
 	C_Timer.After(1.0, step)
@@ -897,6 +915,12 @@ function handlers.PLAYER_LOGIN()
 				return
 			end
 			CheckRunOutside()
+			if ns.Shield then
+				ns.Shield.Refresh() -- check the timers against the real auras
+				if ns.UI and ns.UI.UpdateShieldPanel then
+					ns.UI.UpdateShieldPanel()
+				end
+			end
 			if ns.Run and ns.Run.IsActive() and not PlayerIsGhost() then
 				ns.Run.SampleMana(state.inCombat)
 			end
@@ -925,6 +949,19 @@ RefreshManaNow = function()
 	-- with a secret mana there is no plain number to compare: redraw each tick
 	if state.inCombat and ns.UI and ns.UI.UpdateHud then
 		ns.UI.UpdateHud(state)
+	end
+end
+
+function handlers.UNIT_AURA(unit)
+	if not state.enabled or not ns.Shield then
+		return
+	end
+	if type(unit) == "string" and unit ~= "player" and not unit:match("^party") and not unit:match("^raid") then
+		return
+	end
+	ns.Shield.Refresh()
+	if ns.UI and ns.UI.UpdateShieldPanel then
+		ns.UI.UpdateShieldPanel()
 	end
 end
 
@@ -1007,6 +1044,11 @@ function handlers.UNIT_SPELLCAST_SUCCEEDED(unit, castGUID, spellID)
 	if state.enabled and state.inCombat then
 		state.costs = (state.costs or 0) + SpellManaCost(spellID)
 	end
+	if state.enabled and ns.Shield and ns.Shield.OnCast(spellID, sentTo) then
+		if ns.UI and ns.UI.UpdateShieldPanel then
+			ns.UI.UpdateShieldPanel()
+		end
+	end
 	OnHealCast(spellID, sentTo)
 end
 
@@ -1023,7 +1065,7 @@ for _, event in ipairs({
 	"PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT",
 	"TRAIT_CONFIG_UPDATED", "ACTIVE_TALENT_GROUP_CHANGED", "SPELLS_CHANGED",
 	"PLAYER_SPECIALIZATION_CHANGED", "ACTIVE_PLAYER_SPECIALIZATION_CHANGED",
-	"PLAYER_TALENT_UPDATE", "CHARACTER_POINTS_CHANGED",
+	"PLAYER_TALENT_UPDATE", "CHARACTER_POINTS_CHANGED", "UNIT_AURA",
 }) do
 	pcall(events.RegisterEvent, events, event)
 end
@@ -1073,6 +1115,7 @@ local function printHelp()
 	Print("/sph demo - preview the window out of combat")
 	Print("/sph meter - show the game's damage meter numbers for this fight")
 	Print("/sph regen - show your current mana regen rates")
+	Print("/sph shield - show the Weakened Soul timers")
 	Print("/sph diag - what the client lets the addon read (for bug reports)")
 	Print("/sph run - show the last dungeon / raid report again")
 	Print("/sph reset - clear your records")
@@ -1149,6 +1192,10 @@ SlashCmdList["STEVEPRIESTHELPER"] = function(msg)
 	elseif cmd == "regen" then
 		if ns.Regen then
 			Print(ns.Regen.Describe())
+		end
+	elseif cmd == "shield" or cmd == "ws" then
+		if ns.Shield then
+			Print(ns.Shield.Describe())
 		end
 	elseif cmd == "diag" then
 		printDiag()

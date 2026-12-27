@@ -109,6 +109,7 @@ end
 -- ---------------------------------------------------------------------------
 
 local placeIdle
+local placeShieldPanel
 
 local function placeHud()
 	if not hud then
@@ -119,6 +120,7 @@ local function placeHud()
 	local y = db and db.y or DEFAULT_Y
 	hud:ClearAllPoints()
 	hud:SetPoint("CENTER", UIParent, "CENTER", x, y)
+	placeShieldPanel()
 end
 
 local function saveHudPosition()
@@ -132,6 +134,7 @@ local function saveHudPosition()
 		db.x, db.y = cx - px, cy - py
 	end
 	placeIdle()
+	placeShieldPanel()
 end
 
 placeIdle = function()
@@ -277,6 +280,7 @@ function UI.Create()
 
 	placeHud()
 	placeIdle()
+	placeShieldPanel()
 end
 
 function UI.ShowHud()
@@ -517,6 +521,94 @@ end
 function UI.HideIdleHud()
 	if idle and idle:IsShown() then
 		idle:Hide()
+	end
+end
+
+-- ---------------------------------------------------------------------------
+-- Weakened Soul: who can be shielded again, right under the combat HUD
+-- ---------------------------------------------------------------------------
+
+local SHIELD_ROW_STEP = 18
+local SHIELD_MAX_ROWS = 6
+local shieldPanel, shieldTitle
+local shieldRows = {}
+
+local function buildShieldPanel()
+	if shieldPanel then
+		return
+	end
+	shieldPanel = createPanel("StevePriestHelperShieldFrame")
+	shieldPanel:SetFrameStrata("MEDIUM")
+	shieldPanel:SetSize(HUD_W, 60)
+	shieldPanel:Hide()
+
+	shieldTitle = newText(shieldPanel, 12, GOLD)
+	shieldTitle:SetPoint("TOPLEFT", 12, -9)
+	shieldTitle:SetText("WEAKENED SOUL")
+
+	for i = 1, SHIELD_MAX_ROWS do
+		local row = CreateFrame("Frame", nil, shieldPanel)
+		row:SetSize(HUD_W - 24, 16)
+		row:SetPoint("TOPLEFT", 12, -28 - (i - 1) * SHIELD_ROW_STEP)
+		row.label = newText(row, 12, WHITE)
+		row.label:SetPoint("LEFT", 0, 0)
+		row.value = newText(row, 12, WHITE)
+		row.value:SetPoint("RIGHT", 0, 0)
+		row.value:SetJustifyH("RIGHT")
+		row:Hide()
+		shieldRows[i] = row
+	end
+end
+
+placeShieldPanel = function()
+	if not shieldPanel then
+		return
+	end
+	local db = ns.db
+	local x = db and db.x or DEFAULT_X
+	local y = db and db.y or DEFAULT_Y
+	-- Top edge just below the combat HUD, so it follows the HUD when dragged.
+	shieldPanel:ClearAllPoints()
+	shieldPanel:SetPoint("TOP", UIParent, "CENTER", x, y - HUD_H / 2 - 6)
+end
+
+-- Rows: "Tank 8s" while Weakened Soul is up, "Mage READY" in green once it
+-- dropped (so it is obvious who can be shielded again).
+function UI.UpdateShieldPanel()
+	local rows = ns.Shield and ns.Shield.Rows() or {}
+	if #rows == 0 then
+		UI.HideShieldPanel()
+		return
+	end
+	buildShieldPanel()
+	placeShieldPanel()
+	local shown = math.min(#rows, SHIELD_MAX_ROWS)
+	for i = 1, SHIELD_MAX_ROWS do
+		local row, data = shieldRows[i], rows[i]
+		if data then
+			row.label:SetText(data.name)
+			if data.ready then
+				row.value:SetText("READY")
+				setColor(row.value, GREEN)
+				setColor(row.label, GREEN)
+			else
+				local secs = math.ceil(data.seconds)
+				row.value:SetText(("%ds"):format(secs))
+				setColor(row.value, secs <= 3 and GOLD or WHITE)
+				setColor(row.label, WHITE)
+			end
+			row:Show()
+		else
+			row:Hide()
+		end
+	end
+	shieldPanel:SetSize(HUD_W, 30 + shown * SHIELD_ROW_STEP + 6)
+	shieldPanel:Show()
+end
+
+function UI.HideShieldPanel()
+	if shieldPanel and shieldPanel:IsShown() then
+		shieldPanel:Hide()
 	end
 end
 
@@ -1116,6 +1208,7 @@ function UI.HideAll()
 		hud:SetAlpha(1)
 	end
 	UI.HideIdleHud()
+	UI.HideShieldPanel()
 	UI.HideSummary(true)
 	UI.HideRunReport(true)
 end

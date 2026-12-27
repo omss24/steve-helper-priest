@@ -10,13 +10,22 @@
 <text x="36" y="178" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffd133" text-anchor="start">Mana saved: 45</text>
 <text x="312" y="178" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="10" fill="#a89e8a" text-anchor="end">Record: 12 streak / 215 mana</text>
 <text x="174" y="38" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="18" fill="#59ff73" fill-opacity="0.85" text-anchor="middle">+12 MANA</text>
-<text x="24" y="222" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="13" fill="#a89e8a">In combat (HUD, no Litany of Light: heals + mana only)</text>
-<rect x="24" y="232" width="300" height="100" rx="3" fill="#0a0814" stroke="#b88c38" stroke-width="1.5"/>
-<text x="36" y="253" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffd133" text-anchor="start">LITANY OF LIGHT</text>
-<text x="312" y="253" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="11" fill="#a89e8a" text-anchor="end">no Litany of Light</text>
-<text x="36" y="278" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="26" fill="#ff7366" text-anchor="start">-13%<tspan dx="8" dy="2" font-size="11" fill="#a89e8a">MANA  from 100%</tspan></text>
-<text x="36" y="304" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffffff" text-anchor="start">Last heal: Renew</text>
-<text x="36" y="324" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffd133" text-anchor="start">Heals cast: 4</text>
+<text x="24" y="206" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="13" fill="#a89e8a">Weakened Soul tracker (sits under the HUD)</text>
+<rect x="24" y="216" width="300" height="78" rx="3" fill="#0a0814" stroke="#b88c38" stroke-width="1.5"/>
+<text x="36" y="234" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffd133" text-anchor="start">WEAKENED SOUL</text>
+<text x="36" y="254" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#59ff73" text-anchor="start">Mage</text>
+<text x="312" y="254" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#59ff73" text-anchor="end">READY</text>
+<text x="36" y="272" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffffff" text-anchor="start">Tank</text>
+<text x="312" y="272" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffffff" text-anchor="end">8s</text>
+<text x="36" y="290" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffffff" text-anchor="start">Steve</text>
+<text x="312" y="290" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffd133" text-anchor="end">2s</text>
+<text x="24" y="332" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="13" fill="#a89e8a">In combat (HUD, no Litany of Light: heals + mana only)</text>
+<rect x="24" y="342" width="300" height="100" rx="3" fill="#0a0814" stroke="#b88c38" stroke-width="1.5"/>
+<text x="36" y="363" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffd133" text-anchor="start">LITANY OF LIGHT</text>
+<text x="312" y="363" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="11" fill="#a89e8a" text-anchor="end">no Litany of Light</text>
+<text x="36" y="388" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="26" fill="#ff7366" text-anchor="start">-13%<tspan dx="8" dy="2" font-size="11" fill="#a89e8a">MANA  from 100%</tspan></text>
+<text x="36" y="414" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffffff" text-anchor="start">Last heal: Renew</text>
+<text x="36" y="434" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffd133" text-anchor="start">Heals cast: 4</text>
 <text x="360" y="18" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="13" fill="#a89e8a">After combat (report, all blocks)</text>
 <rect x="360" y="44" width="380" height="367" rx="3" fill="#0a0814" stroke="#b88c38" stroke-width="1.5"/>
 <text x="550" y="72" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="16" fill="#ffd133" text-anchor="middle">COMBAT REPORT</text>

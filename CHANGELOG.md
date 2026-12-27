@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.11.0
+
+- Weakened Soul tracker for Power Word: Shield: a small panel right under the combat HUD lists each shielded
+  party member with the seconds left on their Weakened Soul debuff, gold in the last 3 s, and turns the row
+  green `READY` when the debuff drops (kept 15 s before the row goes away). It follows the HUD when you drag it
+  and shows up to 6 rows.
+- Timers come from your own Power Word: Shield casts (works in boss fights, where Forever hides aura data) and
+  are corrected against the real Weakened Soul aura whenever the client lets addons read auras - which also
+  picks up another priest's shield and notices a cleanse/dispel early. `/sph shield` shows the timers and
+  whether auras are readable; `/sph demo` previews the panel (Tank counts down, Mage is READY).
+
 ## 1.10.7
 
 - The dungeon / raid report now fades out in 0.3 s too (it was 1 s), the same quick fade the combat report

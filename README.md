@@ -56,6 +56,11 @@ mana the fight regenerated and how much mana you had before and after.
   Litany of Light the best streak, the mana saved and the discounted heals, plus the average mana (in fights
   and over the run) when the client allows reading it and the mana start -> end readings. It stays ~1 minute
   and fades out in 0.3 s once its time is up or you click it, like the combat report.
+- **Weakened Soul tracker** for Power Word: Shield: a small panel right under the combat HUD lists every party
+  member you shielded with the seconds left on their Weakened Soul debuff (`Tank 8s`), and turns the row green
+  `READY` the moment the debuff drops (last 3 s in gold) — so you know at a glance who can be shielded again.
+  It follows the HUD when you drag it, lists up to 6 people, and leaves a `READY` row up for 15 s before removing
+  it.
 - **Large numbers are shortened** the way the game's own UI does: `980` stays `980`, then `1k`, `1.5k`,
   `12.8k`, `2.3m` — in the HUD, the combat and run reports, and the chat lines.
 - Keeps **per-character records**: best streak, best mana saved in one fight, lifetime mana saved, fights, best
@@ -86,6 +91,7 @@ Then `/reload` in game (or restart the client).
 | `/sph demo` | Preview the HUD and the combat report out of combat, then the dungeon report once the combat report goes away (does not touch records). Shows the talent version when you have Litany of Light, or the heals + mana version without it |
 | `/sph meter` | Show the game's damage meter numbers for the current session (per-spell healing, surplus/overheal) |
 | `/sph regen` | Show your current mana regen rates (outside / inside the 5-second rule) |
+| `/sph shield` (or `/sph ws`) | Show the Weakened Soul timers and whether the client lets the addon read auras |
 | `/sph diag` | What the client lets the addon read (mana secret or plain, regen, instance) - for bug reports |
 | `/sph run` | Show the last dungeon / raid report again |
 | `/sph reset` | Clear your records |
@@ -160,6 +166,24 @@ from the game's damage meter per fight, so a run without the meter simply shows 
 `/sph demo` previews it out of combat: the demo fight plays the HUD, then the combat report, and once that
 report goes away (click it, or after its minute) the dungeon report sample appears - without touching your
 records.
+
+## Weakened Soul tracker
+
+Power Word: Shield leaves **Weakened Soul** on its target for 15 seconds — while it is up that target cannot be
+shielded again. The panel under the HUD shows who is on cooldown: `Tank 8s` in white (gold in the last 3
+seconds), then `Tank READY` in green once the debuff is gone (kept up for 15 s so you notice).
+
+Where the numbers come from:
+
+- **Your own casts**: the addon times every Power Word: Shield you cast (any rank, detected by spell name) from
+  the moment the cast lands — this works everywhere, including boss fights.
+- **The real aura**: whenever the client lets addons read auras, the timer is corrected against the actual
+  Weakened Soul debuff (exact remaining time, the real duration learned from it, and a cleanse or dispel noticed
+  early). A party member with Weakened Soul that the addon did not shield — another priest's shield, or one cast
+  before you reloaded — gets a row as well.
+- **Boss fights / PvP**: Forever hides aura data there, so the panel falls back to your own cast timer for the
+  15 s. `/sph shield` prints the current rows and whether auras are readable right now.
+- Party members who leave the group are dropped from the list, and the list is capped at 6 rows.
 
 ## Mana regen and the 5-second rule
 
@@ -255,6 +279,7 @@ Renew …) to keep the streak.
 | `Regen.lua` | Tracks the 5-second rule and the mana the fight regenerated |
 | `Run.lua` | Dungeon / raid run tracking and its report data |
 | `Mana.lua` | Reads the player's mana (plain numbers, or the secret curve reading) |
+| `Shield.lua` | Weakened Soul timers for Power Word: Shield (own cast timer + real aura when readable) |
 | `UI.lua` | Combat HUD, after-combat report, animations |
 | `Util.lua` | Number formatting, hidden-value guard |
 
