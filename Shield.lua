@@ -170,7 +170,14 @@ function Shield.OnCast(spellID, targetName)
 		return false
 	end
 	local now = GetTime()
-	entries[name] = { name = name, castAt = now, untilAt = now + duration, fromCast = true }
+	local _, unitOf = groupNames()
+	entries[name] = {
+		name = name,
+		unit = unitOf[name],
+		castAt = now,
+		untilAt = now + duration,
+		fromCast = true,
+	}
 	return true
 end
 
@@ -193,10 +200,13 @@ function Shield.Refresh()
 	end
 	for _, name in ipairs(names) do
 		local entry = entries[name]
+		if entry then
+			entry.unit = unitOf[name]
+		end
 		local secs, state = readWeakenedSoul(unitOf[name])
 		if state == "present" and secs then
 			if not entry then
-				entry = { name = name, castAt = now + secs - duration, untilAt = now + secs }
+				entry = { name = name, unit = unitOf[name], castAt = now + secs - duration, untilAt = now + secs }
 				entries[name] = entry
 			end
 			entry.untilAt = now + secs
@@ -230,15 +240,11 @@ function Shield.Rows()
 	if demo then
 		local now = GetTime()
 		for _, row in ipairs(demo) do
-			if row.ready then
-				rows[#rows + 1] = { name = row.name, ready = true, sort = -1 }
+			local left = row.ready and 0 or (row.seconds - (now - row.at))
+			if left > 0 then
+				rows[#rows + 1] = { name = row.name, seconds = left, sort = left, unit = row.unit, class = row.class }
 			else
-				local left = row.seconds - (now - row.at)
-				if left > 0 then
-					rows[#rows + 1] = { name = row.name, seconds = left, sort = left }
-				else
-					rows[#rows + 1] = { name = row.name, ready = true, sort = -1 }
-				end
+				rows[#rows + 1] = { name = row.name, ready = true, sort = -1, unit = row.unit, class = row.class }
 			end
 		end
 	else
@@ -246,9 +252,9 @@ function Shield.Rows()
 		for name, entry in pairs(entries) do
 			local left = entry.untilAt - now
 			if left > 0 then
-				rows[#rows + 1] = { name = name, seconds = left, sort = left }
+				rows[#rows + 1] = { name = name, seconds = left, sort = left, unit = entry.unit }
 			elseif entry.readyAt and now - entry.readyAt < READY_SECONDS then
-				rows[#rows + 1] = { name = name, ready = true, sort = -1 }
+				rows[#rows + 1] = { name = name, ready = true, sort = -1, unit = entry.unit }
 			end
 		end
 	end
@@ -270,7 +276,14 @@ function Shield.SetDemo(list)
 	local now = GetTime()
 	demo = {}
 	for _, row in ipairs(list) do
-		demo[#demo + 1] = { name = row.name, seconds = row.seconds or 0, ready = row.ready, at = now }
+		demo[#demo + 1] = {
+			name = row.name,
+			seconds = row.seconds or 0,
+			ready = row.ready,
+			unit = row.unit,
+			class = row.class,
+			at = now,
+		}
 	end
 end
 

@@ -530,8 +530,29 @@ end
 
 local SHIELD_ROW_STEP = 18
 local SHIELD_MAX_ROWS = 6
+local CLASS_ICONS = "Interface\\TargetingFrame\\UI-Classes-Circles"
 local shieldPanel, shieldTitle
 local shieldRows = {}
+
+-- Class of a unit ("PRIEST"), and its colour for the name.
+local function unitClass(unit)
+	if not unit then
+		return nil
+	end
+	local ok, _, classFile = pcall(UnitClass, unit)
+	if ok and type(classFile) == "string" and not ns.IsHidden(classFile) then
+		return classFile
+	end
+end
+
+local function classColor(classFile)
+	local colors = classFile and (rawget(_G, "CUSTOM_CLASS_COLORS") or rawget(_G, "RAID_CLASS_COLORS"))
+	local c = colors and colors[classFile]
+	if c and type(c.r) == "number" then
+		return { c.r, c.g, c.b }
+	end
+	return WHITE
+end
 
 local function buildShieldPanel()
 	if shieldPanel then
@@ -550,8 +571,22 @@ local function buildShieldPanel()
 		local row = CreateFrame("Frame", nil, shieldPanel)
 		row:SetSize(HUD_W - 24, 16)
 		row:SetPoint("TOPLEFT", 12, -28 - (i - 1) * SHIELD_ROW_STEP)
+
+		-- the character's portrait, then the class icon next to the name
+		row.portrait = row:CreateTexture(nil, "ARTWORK")
+		row.portrait:SetSize(16, 16)
+		row.portrait:SetPoint("LEFT", 0, 0)
+		row.portrait:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+		row.portrait:Hide()
+
+		row.classIcon = row:CreateTexture(nil, "ARTWORK")
+		row.classIcon:SetSize(12, 12)
+		row.classIcon:SetPoint("LEFT", 22, 0)
+		row.classIcon:SetTexture(CLASS_ICONS)
+		row.classIcon:Hide()
+
 		row.label = newText(row, 12, WHITE)
-		row.label:SetPoint("LEFT", 0, 0)
+		row.label:SetPoint("LEFT", 40, 0)
 		row.value = newText(row, 12, WHITE)
 		row.value:SetPoint("RIGHT", 0, 0)
 		row.value:SetJustifyH("RIGHT")
@@ -583,19 +618,37 @@ function UI.UpdateShieldPanel()
 	buildShieldPanel()
 	placeShieldPanel()
 	local shown = math.min(#rows, SHIELD_MAX_ROWS)
+	local coords = rawget(_G, "CLASS_ICON_TCOORDS")
 	for i = 1, SHIELD_MAX_ROWS do
 		local row, data = shieldRows[i], rows[i]
 		if data then
 			row.label:SetText(data.name)
+			local classFile = data.class or unitClass(data.unit)
+			setColor(row.label, classColor(classFile))
+			local tc = coords and classFile and coords[classFile]
+			if tc then
+				row.classIcon:SetTexCoord(tc[1], tc[2], tc[3], tc[4])
+				row.classIcon:Show()
+			else
+				row.classIcon:Hide()
+			end
+			if data.unit and rawget(_G, "SetPortraitTexture") then
+				if row.portraitUnit ~= data.unit then
+					row.portraitUnit = data.unit
+					pcall(SetPortraitTexture, row.portrait, data.unit)
+				end
+				row.portrait:Show()
+			else
+				row.portraitUnit = nil
+				row.portrait:Hide()
+			end
 			if data.ready then
 				row.value:SetText("READY")
 				setColor(row.value, GREEN)
-				setColor(row.label, GREEN)
 			else
 				local secs = math.ceil(data.seconds)
 				row.value:SetText(("%ds"):format(secs))
 				setColor(row.value, secs <= 3 and GOLD or WHITE)
-				setColor(row.label, WHITE)
 			end
 			row:Show()
 		else

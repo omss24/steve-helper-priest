@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.1
+
+- Weakened Soul tracker rows now show the character: the unit **portrait** (`SetPortraitTexture`), the **class
+  icon** (`UI-Classes-Circles` with `CLASS_ICON_TCOORDS`) and the name in the **class colour**; the timer keeps
+  its white / gold / green colours. The demo rows show both too (Tank = warrior, Mage = mage).
+
 ## 1.11.0
 
 - Weakened Soul tracker for Power Word: Shield: a small panel right under the combat HUD lists each shielded

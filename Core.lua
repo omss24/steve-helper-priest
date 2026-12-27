@@ -812,7 +812,10 @@ local function RunDemo()
 	ns.UI.ShowHud()
 	ns.UI.UpdateHud(demo)
 	if ns.Shield then
-		ns.Shield.SetDemo({ { name = "Tank", seconds = 8 }, { name = "Mage", ready = true } })
+		ns.Shield.SetDemo({
+			{ name = "Tank", seconds = 8, class = "WARRIOR", unit = "player" },
+			{ name = "Mage", ready = true, class = "MAGE", unit = "player" },
+		})
 		ns.UI.UpdateShieldPanel()
 	end
 
