@@ -24,6 +24,8 @@ local entries = {} -- [name] = { name, castAt, untilAt, readyAt }
 local duration = DEFAULT_SECONDS
 local lastRefresh = 0
 local spellNames = {} -- [spellID] = name, or false when the client knows none
+local learned = {} -- spellIDs seen to put Weakened Soul on a target
+local lastCast -- the last cast on a group member, for /sph shield and for learning
 local demo -- rows for /sph demo, or nil
 
 local function spellName(spellID)
@@ -56,6 +58,9 @@ end
 function Shield.IsShieldSpell(spellID)
 	if spellID == nil or ns.IsHidden(spellID) then
 		return false
+	end
+	if learned[spellID] then
+		return true
 	end
 	local name = spellName(spellID)
 	if name then
@@ -122,6 +127,22 @@ local function groupNames()
 	return names, unitOf
 end
 
+-- The group member a name belongs to, whatever case the cast event used.
+local function matchGroupName(name, unitOf)
+	if not name then
+		return nil
+	end
+	if unitOf[name] then
+		return name
+	end
+	local lower = name:lower()
+	for groupName in pairs(unitOf) do
+		if groupName:lower() == lower then
+			return groupName
+		end
+	end
+end
+
 -- Weakened Soul on a unit: seconds left and "present", nil and "absent", or nil
 -- and "unknown" when the client hides auras (boss fights, PvP).
 local function readWeakenedSoul(unit)
@@ -157,20 +178,27 @@ local function readWeakenedSoul(unit)
 	return math.max(0, expires - GetTime()), "present"
 end
 
--- Power Word: Shield went off on targetName: start (or restart) its timer.
+-- Power Word: Shield went off on targetName: the timer starts right here, so
+-- the panel switches from READY to the countdown on the cast itself.
 function Shield.OnCast(spellID, targetName)
-	if not Shield.IsShieldSpell(spellID) then
-		return false
-	end
 	local name = targetName
 	if type(name) ~= "string" or ns.IsHidden(name) or name == "" then
 		name = unitName("target")
 	end
+	local now = GetTime()
+	local isShield = Shield.IsShieldSpell(spellID)
+	if not isShield then
+		-- remember it: if Weakened Soul shows up on that target right after, the
+		-- spell was a Power Word: Shield the client could not name for us
+		lastCast = { spellID = spellID, name = name, at = now, shield = false }
+		return false
+	end
 	if not name then
 		return false
 	end
-	local now = GetTime()
 	local _, unitOf = groupNames()
+	name = matchGroupName(name, unitOf) or name
+	lastCast = { spellID = spellID, name = name, at = now, shield = true, spell = spellName(spellID) }
 	entries[name] = {
 		name = name,
 		unit = unitOf[name],
@@ -181,7 +209,68 @@ function Shield.OnCast(spellID, targetName)
 	return true
 end
 
--- Sync the timers with the real auras and drop stale rows. A member with
+-- One member against its real aura: the entry follows the debuff when the
+-- client shows it, otherwise the cast timer stands.
+local function syncMember(name, unit, now)
+	local entry = entries[name]
+	if entry then
+		entry.unit = unit
+	end
+	local secs, state = readWeakenedSoul(unit)
+	if state == "present" and secs then
+		if not entry then
+			local cast = lastCast
+			if cast and not cast.shield and cast.spellID and cast.name and cast.name:lower() == name:lower()
+				and now - cast.at <= 2.5 then
+				-- a cast we could not name (another language, a new rank) put this
+				-- debuff here: remember the spell and time it from that cast
+				learned[cast.spellID] = true
+				cast.shield = true
+				entry = { name = name, unit = unit, castAt = cast.at, untilAt = now + secs, fromCast = true }
+			else
+				-- another priest's shield, or one cast before the addon loaded
+				entry = { name = name, unit = unit, castAt = now + secs - duration, untilAt = now + secs }
+			end
+			entries[name] = entry
+		end
+		entry.untilAt = now + secs
+		entry.readyAt = nil
+		-- just after our own cast the aura still runs its full time: learn it
+		if entry.fromCast and now - entry.castAt <= 2.5 then
+			entry.fromCast = false
+			local total = entry.untilAt - entry.castAt
+			if total >= 3 and total <= 60 then
+				duration = total
+			end
+		end
+	elseif entry then
+		if state == "absent" and entry.untilAt > now and now - entry.castAt >= SETTLE then
+			entry.untilAt = now -- the debuff is gone early (dispelled, cleansed)
+		end
+		if entry.untilAt <= now and not entry.readyAt then
+			entry.readyAt = entry.untilAt or now
+		end
+		if entry.readyAt and now - entry.readyAt >= READY_SECONDS then
+			entries[name] = nil
+		end
+	end
+end
+
+-- One unit's auras changed (UNIT_AURA): look at that member at once, so a
+-- shield shows its timer the moment the debuff lands and a cleanse is noticed
+-- without waiting for the next tick.
+function Shield.RefreshUnit(unit)
+	if type(unit) ~= "string" or ns.IsHidden(unit) then
+		return
+	end
+	local name = unitName(unit)
+	if not name then
+		return
+	end
+	syncMember(name, unit, GetTime())
+end
+
+-- Sync every member with its real aura and drop stale rows. A member with
 -- Weakened Soul that the addon did not shield (another priest's shield, or one
 -- cast before the addon was loaded) gets a row too while auras are readable.
 function Shield.Refresh()
@@ -199,37 +288,7 @@ function Shield.Refresh()
 		end
 	end
 	for _, name in ipairs(names) do
-		local entry = entries[name]
-		if entry then
-			entry.unit = unitOf[name]
-		end
-		local secs, state = readWeakenedSoul(unitOf[name])
-		if state == "present" and secs then
-			if not entry then
-				entry = { name = name, unit = unitOf[name], castAt = now + secs - duration, untilAt = now + secs }
-				entries[name] = entry
-			end
-			entry.untilAt = now + secs
-			entry.readyAt = nil
-			-- just after our own cast the aura still runs its full time: learn it
-			if entry.fromCast and now - entry.castAt <= 2.5 then
-				entry.fromCast = false
-				local total = entry.untilAt - entry.castAt
-				if total >= 3 and total <= 60 then
-					duration = total
-				end
-			end
-		elseif entry then
-			if state == "absent" and entry.untilAt > now and now - entry.castAt >= SETTLE then
-				entry.untilAt = now -- the debuff is gone early (dispelled, cleansed)
-			end
-			if entry.untilAt <= now and not entry.readyAt then
-				entry.readyAt = entry.untilAt or now
-			end
-			if entry.readyAt and now - entry.readyAt >= READY_SECONDS then
-				entries[name] = nil
-			end
-		end
+		syncMember(name, unitOf[name], now)
 	end
 end
 
@@ -301,9 +360,6 @@ end
 -- For /sph shield.
 function Shield.Describe()
 	local rows = Shield.Rows()
-	if #rows == 0 then
-		return "Weakened Soul: nobody shielded right now."
-	end
 	local parts = {}
 	for _, row in ipairs(rows) do
 		if row.ready then
@@ -312,19 +368,24 @@ function Shield.Describe()
 			parts[#parts + 1] = ("%s %ds"):format(row.name, math.ceil(row.seconds))
 		end
 	end
+	local listed = #parts > 0 and table.concat(parts, ", ") or "nobody shielded right now"
 	local aura = "hidden by the client"
-	if #rows > 0 then
-		local _, unitOf = groupNames()
-		for name in pairs(entries) do
-			if unitOf[name] then
-				local _, state = readWeakenedSoul(unitOf[name])
-				if state ~= "unknown" then
-					aura = "readable"
-				end
-				break
+	local _, unitOf = groupNames()
+	for name in pairs(entries) do
+		if unitOf[name] then
+			local _, state = readWeakenedSoul(unitOf[name])
+			if state ~= "unknown" then
+				aura = "readable"
 			end
+			break
 		end
 	end
-	return ("Weakened Soul (%ds applied on a shield): %s - auras %s"):format(
-		math.floor(duration + 0.5), table.concat(parts, ", "), aura)
+	local cast = "no cast seen yet"
+	if lastCast then
+		cast = ("last cast: spell %s%s on %s - %s"):format(
+			tostring(lastCast.spellID), lastCast.spell and (' "' .. lastCast.spell .. '"') or "",
+			tostring(lastCast.name or "?"), lastCast.shield and "shield" or "not a shield")
+	end
+	return ("Weakened Soul (%ds applied on a shield): %s - auras %s; %s"):format(
+		math.floor(duration + 0.5), listed, aura, cast)
 end

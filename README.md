@@ -178,11 +178,15 @@ the debuff is gone (kept up for 15 s so you notice).
 Where the numbers come from:
 
 - **Your own casts**: the addon times every Power Word: Shield you cast (any rank, detected by spell name) from
-  the moment the cast lands — this works everywhere, including boss fights.
+  the moment the cast lands — the row goes from `READY` to the countdown on the cast itself, no waiting for a
+  tick. This works everywhere, including boss fights. If the client cannot name the spell for us (another
+  language, a brand new rank) the addon learns the spell ID from the aura the first time it sees the debuff
+  appear on that target.
 - **The real aura**: whenever the client lets addons read auras, the timer is corrected against the actual
   Weakened Soul debuff (exact remaining time, the real duration learned from it, and a cleanse or dispel noticed
-  early). A party member with Weakened Soul that the addon did not shield — another priest's shield, or one cast
-  before you reloaded — gets a row as well.
+  early). This runs per unit on the `UNIT_AURA` event, so the debuff landing or dropping shows up at once; the
+  once-a-second ticker is only the safety net. A party member with Weakened Soul that the addon did not shield —
+  another priest's shield, or one cast before you reloaded — gets a row as well.
 - **Boss fights / PvP**: Forever hides aura data there, so the panel falls back to your own cast timer for the
   15 s. `/sph shield` prints the current rows and whether auras are readable right now.
 - Party members who leave the group are dropped from the list, and the list is capped at 6 rows.

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.11.2
+
+- Weakened Soul tracker updates on the cast itself: the row goes from `READY` to the countdown the moment the
+  shield lands instead of after the next tick.
+- `UNIT_AURA` now syncs just the unit whose auras changed (`Shield.RefreshUnit`), unthrottled, so the debuff
+  landing (timer) and dropping (cleanse/dispel -> `READY`) are noticed immediately; the 1 s ticker stays as the
+  safety net.
+- If the client cannot name the shield spell (another language, a new rank), the addon learns the spell ID from
+  the Weakened Soul aura the first time it appears on the cast target; `/sph shield` now also prints the last
+  cast (`spell 17 "Power Word: Shield" on Tank - shield`).
+
 ## 1.11.1
 
 - Weakened Soul tracker rows now show the character: the unit **portrait** (`SetPortraitTexture`), the **class

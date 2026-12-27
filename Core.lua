@@ -962,7 +962,7 @@ function handlers.UNIT_AURA(unit)
 	if type(unit) == "string" and unit ~= "player" and not unit:match("^party") and not unit:match("^raid") then
 		return
 	end
-	ns.Shield.Refresh()
+	ns.Shield.RefreshUnit(unit) -- just that member: no waiting for the next tick
 	if ns.UI and ns.UI.UpdateShieldPanel then
 		ns.UI.UpdateShieldPanel()
 	end
