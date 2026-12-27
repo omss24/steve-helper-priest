@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.9.0
+
+- Fixed the mana delta never showing in a real fight: WoW Forever hands addons the player's mana as a **secret
+  value** (showable, never comparable), so `UnitPower` could not be read. New `Mana.lua` reads the mana %
+  through `UnitPowerPercent` + `CurveConstants.ScaleTo100`, and the HUD now shows the current mana % next to
+  the mana % the fight started at (`84%   MANA from 96%`); the report shows `Mana before combat` /
+  `Mana after combat` from the same readings. When the client allows plain numbers (and in `/sph demo`) the
+  delta and its green/red colour are shown as before.
+- Fixed the mana regen block missing in fights: `GetManaRegen` is secret while in combat, so the rates are now
+  read out of combat and kept for the fight.
+- New `/sph diag` command: what the client lets the addon read (mana secret or plain, curve reading, regen
+  rates, instance state) - for bug reports. Never prints a secret value itself.
+
 ## 1.8.0
 
 - Party gate: the addon now only runs for a Priest who is in a **party or raid** (`IsInGroup`). Solo it hides

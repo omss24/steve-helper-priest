@@ -332,11 +332,19 @@ function UI.UpdateHud(st)
 
 	-- Live mana change since the fight started: the reading is taken fresh for
 	-- the real fight, the demo keeps its own sample value.
+	local live = st == ns.state and ns.Mana ~= nil
 	local nowPct = st.manaNow
-	if st == ns.state and ns.ManaPercent then
-		nowPct = ns.ManaPercent()
+	local nowText
+	if live then
+		nowPct = ns.Mana.Percent()
+		if not nowPct then
+			-- the client only gives the mana as a secret value: show the percent
+			-- itself, the difference cannot be computed on a secret
+			nowText = ns.Mana.Text()
+		end
 	end
 	st.manaNow = nowPct
+	st.manaNowText = nowText
 
 	local before = st.manaBefore
 	if before and nowPct then
@@ -350,6 +358,15 @@ function UI.UpdateHud(st)
 			setColor(manaValue, WHITE)
 		end
 		manaLabel:SetText(("MANA  from %d%%"):format(before))
+	elseif nowText then
+		manaValue:SetText(nowText)
+		setColor(manaValue, WHITE)
+		local beforeText = st.manaBeforeText
+		if beforeText then
+			manaLabel:SetText("MANA  from " .. beforeText)
+		else
+			manaLabel:SetText("MANA")
+		end
 	else
 		manaValue:SetText("-")
 		setColor(manaValue, MUTED)
@@ -633,6 +650,11 @@ local function applyBreakdown(b, regen, mana)
 	if mana and mana.before and mana.after then
 		lines[#lines + 1] = { label = "Mana before combat", value = ("%d%%"):format(mana.before) }
 		lines[#lines + 1] = { label = "Mana after combat", value = ("%d%%  %s"):format(mana.after, manaDiffTag(mana.diff)) }
+	elseif mana and mana.beforeText and mana.afterText then
+		-- the mana came only as secret values: the two readings can be shown,
+		-- their difference cannot be worked out
+		lines[#lines + 1] = { label = "Mana before combat", value = mana.beforeText }
+		lines[#lines + 1] = { label = "Mana after combat", value = mana.afterText }
 	end
 
 	if b and ((b.total or 0) > 0 or (b.absorb or 0) > 0) then

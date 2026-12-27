@@ -25,6 +25,9 @@ local state = {
 	outerSeconds = 0,
 }
 local ticker
+-- The rates are readable out of combat and secret in combat, so the last
+-- out-of-combat reading is kept and used for the fight.
+local cachedBase, cachedCasting
 
 -- mana per second outside the rule, mana per second inside it; nil when the
 -- client will not tell addons (hidden values in combat).
@@ -79,11 +82,24 @@ local function spellUsesMana(spellID)
 	return false
 end
 
+-- Remember the current rates while the client lets us read them (out of combat).
+function Regen.CacheRates()
+	local base, casting = readRates()
+	if base then
+		cachedBase, cachedCasting = base, casting
+		return true
+	end
+	return false
+end
+
 local function sample(now)
 	if not state.active then
 		return
 	end
 	local base, casting = readRates()
+	if base then
+		cachedBase, cachedCasting = base, casting
+	end
 	if base then
 		state.base, state.casting, state.readable = base, casting, true
 	end
@@ -120,6 +136,11 @@ end
 
 function Regen.Start()
 	local base, casting = readRates()
+	if base then
+		cachedBase, cachedCasting = base, casting
+	else
+		base, casting = cachedBase, cachedCasting
+	end
 	state.readable = base ~= nil
 	state.base = base or 0
 	state.casting = casting or 0

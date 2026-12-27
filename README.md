@@ -21,8 +21,9 @@ mana the fight regenerated and how much mana you had before and after.
   healing breakdown and the mana regen — and the report drops the MAX STREAK / MANA SAVED columns.
 - Tracks the last healing spell cast — the talent's "previous heal" (ranks of one spell count as the same spell).
 - **While in combat** it shows:
-  - the **live mana change** since the fight started (`-13%` in red, `+4%` in green), with the mana % you
-    started the fight at,
+  - the **live mana** since the fight started: the change in percent (`-13%` red, `+4%` green) when the
+    client lets addons read mana as numbers, otherwise the current mana % next to the mana % you started the
+    fight at (`84%   MANA from 96%`) - see [Mana before / after](#mana-before--after),
   - the **last heal** and whether it got the **mana discount** (`+N MANA`, or why not),
   - the **mana saved** this fight,
   - your record line.
@@ -72,6 +73,7 @@ Then `/reload` in game (or restart the client).
 | `/sph demo` | Preview the HUD and the report out of combat (does not touch records). Shows the talent version when you have Litany of Light, or the heals + mana version without it |
 | `/sph meter` | Show the game's damage meter numbers for the current session (per-spell healing, surplus/overheal) |
 | `/sph regen` | Show your current mana regen rates (outside / inside the 5-second rule) |
+| `/sph diag` | What the client lets the addon read (mana secret or plain, regen, instance) - for bug reports |
 | `/sph reset` | Clear your records |
 | `/sph pos` | Put the window (and the dungeon/raid last-heal panel) back in its default place |
 
@@ -127,9 +129,10 @@ the 5-second rule) over the time the fight spent in each state:
 - **Outside 5s rule**: the full Spirit regeneration.
 
 The client's two rates come straight from the server's own regeneration numbers, so they match what the game
-actually regenerates. It is still an estimate from the rates, not a log of every mana change: potions,
-Shadowfiend, Hymn of Hope and the Litany of Light refund are not part of it, and regen while sitting at full
-mana still counts.
+actually regenerates. The client makes those rates secret while in combat, so the last out-of-combat reading
+is kept and used for the fight. It is still an estimate from the rates, not a log of every mana change:
+potions, Shadowfiend, Hymn of Hope and the Litany of Light refund are not part of it, and regen while sitting
+at full mana still counts.
 
 ### Mana before / after
 
@@ -137,6 +140,13 @@ The **before** value is the mana % the addon last saw out of combat (refreshed e
 cast is sent), so it is the mana from before the pull cast was paid for. The **after** value is read when
 combat ends, and the difference is shown next to it: green `(+N%)` when mana went up, red `(-N%)` when it went
 down.
+
+**Secret mana.** WoW Forever hands addons the player's mana as a *secret value*: it may be formatted and shown,
+but never compared or used in arithmetic (that is a Lua error), so `UnitPower` cannot simply be subtracted.
+The addon then reads the mana % through the game's own curve API (`UnitPowerPercent` with
+`CurveConstants.ScaleTo100`) and shows the two readings instead: the current mana % on the HUD
+(`84%   MANA from 96%`) and `Mana before combat` / `Mana after combat` in the report. `/sph diag` shows which
+mode the client is in (`UnitPower=SECRET` or a number).
 
 ## FAQ
 
@@ -165,6 +175,13 @@ own numbers.
 **Where are my records saved?**
 `WTF/Account/<account>/<realm>/<character>/SavedVariables/StevePriestHelperDB.lua`.
 
+**Why does the HUD show `84%  MANA from 96%` instead of a `-12%` delta?**
+WoW Forever gives addons the player's mana as a *secret value*: it can be shown but never compared or used in
+arithmetic, so the difference between two readings cannot be computed. The addon reads the mana % through the
+game's own curve API (`UnitPowerPercent` + `CurveConstants.ScaleTo100`) and shows the current % next to the %
+you started the fight with. When the client allows plain numbers (and in `/sph demo`) the delta and its green /
+red colour are shown. `/sph diag` tells you which mode the client is in.
+
 **Why is my streak broken after two Renews?**
 The talent only pays when the previous heal was a *different* spell. Alternate your heals (Renew → Flash Heal →
 Renew …) to keep the streak.
@@ -179,6 +196,7 @@ Renew …) to keep the streak.
 | `Spells.lua` | Every healing spell and rank with the 1.60.1 base mana cost |
 | `Meter.lua` | Reads the built-in damage meter (`C_DamageMeter`) for the healing breakdown |
 | `Regen.lua` | Tracks the 5-second rule and the mana the fight regenerated |
+| `Mana.lua` | Reads the player's mana (plain numbers, or the secret curve reading) |
 | `UI.lua` | Combat HUD, after-combat report, animations |
 | `Util.lua` | Number formatting, hidden-value guard |
 

@@ -18,10 +18,13 @@ local state = {
 	manaSaved = 0,
 	casts = 0,
 	discounts = 0,
-	manaBefore = nil, -- mana percent when the fight started
+	manaBefore = nil, -- mana percent when the fight started (plain number, when readable)
 	manaNow = nil, -- live mana percent while in combat
 	manaAfter = nil,
+	manaBeforeText = nil, -- the same as text, when the client only gives a secret value
+	manaAfterText = nil,
 	preCombatMana = nil, -- last mana percent seen out of combat
+	preCombatManaText = nil,
 	grouped = nil, -- in a party or raid (the addon only runs in a group)
 }
 ns.state = state
@@ -47,20 +50,24 @@ local function InitDB()
 	ns.db = db
 end
 
--- The player's mana as a whole percentage, or nil when the client hides it.
+-- The player's mana as a whole percentage, or nil when the client hides it
+-- (in Forever the mana is a secret value: Mana.lua also has a text reading).
 local function ManaPercent()
-	local power = UnitPower("player", 0)
-	local maxPower = UnitPowerMax("player", 0)
-	if power == nil or maxPower == nil or ns.IsHidden(power) or ns.IsHidden(maxPower) then
-		return nil
-	end
-	power, maxPower = tonumber(power), tonumber(maxPower)
-	if not power or not maxPower or maxPower <= 0 then
-		return nil
-	end
-	return math.floor(power / maxPower * 100 + 0.5)
+	return ns.Mana and ns.Mana.Percent() or nil
 end
 ns.ManaPercent = ManaPercent
+
+-- The mana as text ("87%"), which works even when the value is secret.
+local function ManaText()
+	return ns.Mana and ns.Mana.Text() or nil
+end
+
+-- Snapshot of the mana while out of combat, so the fight has the mana from
+-- before the pull cast was paid for.
+local function SnapshotPreCombatMana()
+	state.preCombatMana = ManaPercent()
+	state.preCombatManaText = state.preCombatMana and nil or ManaText()
+end
 
 local function ResetCombatStats()
 	state.manaNow = nil
@@ -79,10 +86,21 @@ local function StartCombat()
 	end
 	state.inCombat = true
 	ResetCombatStats()
-	state.manaBefore = state.preCombatMana or ManaPercent()
+	if state.preCombatMana then
+		state.manaBefore = state.preCombatMana
+		state.manaBeforeText = nil
+	elseif state.preCombatManaText then
+		state.manaBefore = ManaPercent()
+		state.manaBeforeText = state.manaBefore and nil or state.preCombatManaText
+	else
+		state.manaBefore = ManaPercent()
+		state.manaBeforeText = state.manaBefore and nil or ManaText()
+	end
 	state.manaNow = state.manaBefore
 	state.manaAfter = nil
+	state.manaAfterText = nil
 	state.preCombatMana = nil
+	state.preCombatManaText = nil
 	if ns.Regen then
 		ns.Regen.Start()
 	end
@@ -187,11 +205,19 @@ local function EndCombat()
 		end
 
 		state.manaAfter = ManaPercent()
+		state.manaAfterText = state.manaAfter and nil or ManaText()
 		if state.manaBefore and state.manaAfter then
 			data.mana = {
 				before = state.manaBefore,
 				after = state.manaAfter,
 				diff = state.manaAfter - state.manaBefore,
+			}
+		elseif state.manaBeforeText and state.manaAfterText then
+			-- the mana only came as secret values: show the two readings, the
+			-- difference cannot be computed
+			data.mana = {
+				beforeText = state.manaBeforeText,
+				afterText = state.manaAfterText,
 			}
 		end
 
@@ -220,7 +246,7 @@ local function EndCombat()
 			if regenLine then
 				Print(regenLine)
 			end
-			if data.mana then
+			if data.mana and data.mana.before then
 				local diff = data.mana.diff
 				Print(("Mana: %d%% before combat, %d%% after (%s%d%%)"):format(
 					data.mana.before, data.mana.after, diff > 0 and "+" or "", diff))
@@ -634,7 +660,10 @@ function handlers.PLAYER_LOGIN()
 			if state.inCombat then
 				RefreshManaNow()
 			else
-				state.preCombatMana = ManaPercent()
+				SnapshotPreCombatMana()
+				if ns.Regen and ns.Regen.CacheRates then
+					ns.Regen.CacheRates() -- regen rates are secret in combat
+				end
 			end
 		end)
 	end
@@ -644,10 +673,13 @@ end
 -- redraws when the whole percentage actually moved.
 RefreshManaNow = function()
 	local pct = ManaPercent()
-	if pct == state.manaNow then
-		return
+	if pct ~= nil then
+		if pct == state.manaNow then
+			return
+		end
+		state.manaNow = pct
 	end
-	state.manaNow = pct
+	-- with a secret mana there is no plain number to compare: redraw each tick
 	if state.inCombat and ns.UI and ns.UI.UpdateHud then
 		ns.UI.UpdateHud(state)
 	end
@@ -716,7 +748,7 @@ handlers.CHARACTER_POINTS_CHANGED = onTalentChange
 function handlers.UNIT_SPELLCAST_SENT(unit, target)
 	sentTo = target
 	if not state.inCombat then
-		state.preCombatMana = ManaPercent()
+		SnapshotPreCombatMana()
 	end
 end
 
@@ -793,6 +825,7 @@ local function printHelp()
 	Print("/sph demo - preview the window out of combat")
 	Print("/sph meter - show the game's damage meter numbers for this fight")
 	Print("/sph regen - show your current mana regen rates")
+	Print("/sph diag - what the client lets the addon read (for bug reports)")
 	Print("/sph reset - clear your records")
 	Print("/sph pos - put the window back in its default place")
 	Print("Drag the window to move it.")
@@ -806,6 +839,52 @@ local function printMeter()
 	for _, line in ipairs(ns.Meter.Describe()) do
 		Print(line)
 	end
+end
+
+-- What the client lets addons read, for a bug report: mana (secret or plain),
+-- regen rates and the instance state. Never prints a secret value itself.
+local function printDiag()
+	local function show(v)
+		if v == nil then
+			return "nil"
+		end
+		if ns.IsHidden(v) then
+			return "SECRET"
+		end
+		return tostring(v)
+	end
+	local okInst, inInstance, instanceType = pcall(IsInInstance)
+	Print(("diag: instance=%s type=%s inParty=%s combat=%s"):format(
+		okInst and show(inInstance) or "error",
+		okInst and show(instanceType) or "error",
+		tostring(ns.IsInParty()),
+		tostring(InCombatLockdown and InCombatLockdown())))
+
+	if ns.Mana then
+		Print("diag: mana " .. ns.Mana.Describe())
+	end
+
+	local getter = rawget(_G, "GetManaRegen") or rawget(_G, "GetPowerRegen")
+	if getter then
+		local ok, base, casting = pcall(getter)
+		Print(("diag: regen %s/%s"):format(ok and show(base) or "error", ok and show(casting) or "error"))
+	else
+		Print("diag: regen API missing")
+	end
+
+	local C_Spell = rawget(_G, "C_Spell")
+	local costGetter = C_Spell and C_Spell.GetSpellPowerCost
+	if costGetter then
+		local ok, costs = pcall(costGetter, 2061) -- Flash Heal, rank 1
+		local costText = "none"
+		if ok and type(costs) == "table" and costs[1] then
+			costText = show(costs[1].cost)
+		end
+		Print("diag: Flash Heal cost=" .. costText)
+	end
+	Print(("diag: state inCombat=%s before=%s beforeText=%s after=%s afterText=%s"):format(
+		tostring(state.inCombat), show(state.manaBefore), show(state.manaBeforeText),
+		show(state.manaAfter), show(state.manaAfterText)))
 end
 
 SLASH_STEVEPRIESTHELPER1 = "/sph"
@@ -822,6 +901,8 @@ SlashCmdList["STEVEPRIESTHELPER"] = function(msg)
 		if ns.Regen then
 			Print(ns.Regen.Describe())
 		end
+	elseif cmd == "diag" then
+		printDiag()
 	elseif cmd == "reset" then
 		if ns.db then
 			ns.db.bestStreak, ns.db.bestMana, ns.db.totalMana, ns.db.combats = 0, 0, 0, 0
