@@ -562,6 +562,45 @@ local function demoBreakdown()
 	return b
 end
 
+-- Sample numbers for the demo dungeon report (never touches the records).
+local function demoRun(hasTalent)
+	local db = ns.db or {}
+	local bestHealing = (db.bestRunHealing or 0) > 0 and db.bestRunHealing or 48200
+	local bestName = db.bestRunName or "demo run"
+	return {
+		name = "The Deadmines (demo)",
+		kind = "party",
+		duration = 25 * 60 + 12,
+		fights = 5,
+		combatSeconds = 13 * 60 + 48,
+		healing = 48200,
+		cast = 36900,
+		instant = 11300,
+		absorb = 8700,
+		overheal = 5000,
+		castOverheal = 4100,
+		instantOverheal = 900,
+		hasOverheal = true,
+		split = true,
+		topSpell = "Greater Heal",
+		topSpellAmount = 15400,
+		casts = 86,
+		hasTalent = hasTalent,
+		discounts = hasTalent and 71 or 0,
+		manaSaved = hasTalent and 212 or 0,
+		maxStreak = hasTalent and 9 or 0,
+		avgManaFight = 62,
+		avgMana = 71,
+		manaStart = 96,
+		manaEnd = 64,
+		newHealing = false,
+		newStreak = false,
+		bestRunHealing = bestHealing,
+		bestRunName = bestName,
+		runs = db.runs or 0,
+	}
+end
+
 local DEMO_TOTAL_COST = 0
 for _, cast in ipairs(DEMO_CASTS) do
 	DEMO_TOTAL_COST = DEMO_TOTAL_COST + (cast[2] or 0)
@@ -648,7 +687,14 @@ local function RunDemo()
 					casting = 0,
 				},
 				mana = { before = 100, after = 86, diff = -14 },
-			})
+			}, function()
+				-- once the combat report is gone, preview the dungeon report
+				if token ~= demoToken then
+					return
+				end
+				ns.UI.ShowRunReport(demoRun((demo.pct or 0) > 0))
+				RefreshIdleHud()
+			end)
 			RefreshIdleHud()
 			return
 		end

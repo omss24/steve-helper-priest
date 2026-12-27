@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.1
+
+- `/sph demo` now ends with the dungeon report: once the demo's combat report goes away (clicked, or after its
+  minute) the run report sample appears. Same sample numbers, talent-aware (no Litany block without the
+  talent) and it never touches the records.
+
 ## 1.10.0
 
 - Dungeon / raid report: entering an instance starts a run, leaving it ends the run and shows a **DUNGEON

@@ -39,6 +39,7 @@ local sumLines = {}
 local sumFooter, sumFooter2
 local summaryFadeIn, summaryFadeOut
 local summaryToken = 0
+local summaryOnHidden -- called once the report has gone away (demo chaining)
 local summaryHasTalent = true -- the frame layout currently applied
 local SUMMARY_NOTE_TOP = 74 -- first line when the streak / mana columns are hidden
 local SUMMARY_NOTE_H = 78
@@ -670,6 +671,11 @@ local function buildSummary()
 	summaryFadeOut:SetScript("OnFinished", function()
 		summary:Hide()
 		summary:SetAlpha(1)
+		local onHidden = summaryOnHidden
+		summaryOnHidden = nil
+		if onHidden then
+			onHidden()
+		end
 	end)
 end
 
@@ -763,10 +769,11 @@ local function applyBreakdown(b, regen, mana)
 	summary:SetSize(SUMMARY_W, lastTop + (summaryHasTalent and 70 or 30))
 end
 
-function UI.ShowSummary(data)
+function UI.ShowSummary(data, onHidden)
 	buildSummary()
 	summaryToken = summaryToken + 1
 	local token = summaryToken
+	summaryOnHidden = onHidden
 	data = data or {}
 
 	-- Without Litany of Light there is no streak and no mana saved: the report
@@ -845,6 +852,7 @@ function UI.HideSummary(immediate)
 	summaryFadeIn:Stop()
 	summaryFadeOut:Stop()
 	if immediate then
+		summaryOnHidden = nil -- closed by force: no follow-up
 		summary:Hide()
 		summary:SetAlpha(1)
 	elseif summary:IsShown() then

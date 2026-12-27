@@ -75,7 +75,7 @@ Then `/reload` in game (or restart the client).
 | Command | Action |
 | --- | --- |
 | `/sph` | Status and records |
-| `/sph demo` | Preview the HUD and the report out of combat (does not touch records). Shows the talent version when you have Litany of Light, or the heals + mana version without it |
+| `/sph demo` | Preview the HUD and the combat report out of combat, then the dungeon report once the combat report goes away (does not touch records). Shows the talent version when you have Litany of Light, or the heals + mana version without it |
 | `/sph meter` | Show the game's damage meter numbers for the current session (per-spell healing, surplus/overheal) |
 | `/sph regen` | Show your current mana regen rates (outside / inside the 5-second rule) |
 | `/sph diag` | What the client lets the addon read (mana secret or plain, regen, instance) - for bug reports |
@@ -144,6 +144,10 @@ again). It sums up every fight of the run:
 The footer shows your best run so far (most healing in a single run) and a new record when you beat it. The
 run's records are saved per character (`bestRunHealing`, `bestRunStreak`, `runs`). The healing numbers come
 from the game's damage meter per fight, so a run without the meter simply shows the other lines.
+
+`/sph demo` previews it out of combat: the demo fight plays the HUD, then the combat report, and once that
+report goes away (click it, or after its minute) the dungeon report sample appears - without touching your
+records.
 
 ## Mana regen and the 5-second rule
 
