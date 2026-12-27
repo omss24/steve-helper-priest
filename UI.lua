@@ -361,7 +361,7 @@ function UI.UpdateHud(st)
 		local diff = nowPct - before
 		manaValue:SetText(diff > 0 and ("+%d%%"):format(diff) or ("%d%%"):format(diff))
 		if diff > 0 then
-			setColor(manaValue, GREEN)
+			setColor(manaValue, BLUE)
 		elseif diff < 0 then
 			setColor(manaValue, RED)
 		else
@@ -369,8 +369,18 @@ function UI.UpdateHud(st)
 		end
 		manaLabel:SetText(("MANA  from %d%%"):format(before))
 	elseif nowText then
+		-- The client only gives the mana as a secret value: the % can be shown
+		-- but not compared, so the colour comes from the change the addon can
+		-- account for (refunds + regen - spell costs).
 		manaValue:SetText(nowText)
-		setColor(manaValue, WHITE)
+		local delta = live and ns.LiveManaDelta and ns.LiveManaDelta() or nil
+		if delta and delta > 0 then
+			setColor(manaValue, BLUE)
+		elseif delta and delta < 0 then
+			setColor(manaValue, RED)
+		else
+			setColor(manaValue, WHITE)
+		end
 		local beforeText = st.manaBeforeText
 		if beforeText then
 			manaLabel:SetText("MANA  from " .. beforeText)

@@ -317,6 +317,31 @@ local function ManaDelta(mana, regen)
 	}
 end
 
+-- The mana change since the fight started, for the live HUD colour: exact when
+-- the client gives the mana as plain numbers, otherwise what the addon can
+-- account for so far (Litany of Light refunds + regenerated mana - spell costs),
+-- the same estimate the report's MANA DELTA column is built from.
+local function LiveManaDelta()
+	if state.manaBefore and state.manaNow then
+		return state.manaNow - state.manaBefore, false
+	end
+	local maxMana = UnitPowerMax("player", 0)
+	if maxMana == nil or ns.IsHidden(maxMana) then
+		return nil
+	end
+	maxMana = tonumber(maxMana) or 0
+	if maxMana <= 0 then
+		return nil
+	end
+	local regen = ns.Regen and ns.Regen.Current and ns.Regen.Current() or nil
+	if not regen then
+		return nil
+	end
+	local net = (state.manaSaved or 0) + regen - (state.costs or 0)
+	return Round(net / maxMana * 100), true
+end
+ns.LiveManaDelta = LiveManaDelta
+
 local function EndCombat()
 	if not state.inCombat then
 		return

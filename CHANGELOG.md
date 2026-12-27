@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.10.4
+
+- Live combat HUD: the mana % is now coloured **red** while you are below the mana the fight started with and
+  **blue** while you are above it (it was plain white with secret mana).
+- With secret mana the two readings cannot be compared by an addon, so the colour comes from the change the
+  addon can account for so far - Litany of Light refunds + regenerated mana - spell costs, the same estimate
+  the report's MANA DELTA column uses; without regen data the % stays white. Potions and other gains outside
+  regen are not in it, so the colour can lag the real mana for a moment.
+- The plain-number reading (client without secret mana, `/sph demo`) shows the delta itself, now blue when the
+  mana went up and red when it went down.
+
 ## 1.10.3
 
 - Combat report: new **MANA DELTA** column next to MAX STREAK and MANA SAVED - green when the fight ended with

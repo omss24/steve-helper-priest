@@ -21,9 +21,11 @@ mana the fight regenerated and how much mana you had before and after.
   healing breakdown and the mana regen — and the report drops the MAX STREAK / MANA SAVED columns.
 - Tracks the last healing spell cast — the talent's "previous heal" (ranks of one spell count as the same spell).
 - **While in combat** it shows:
-  - the **live mana** since the fight started: the change in percent (`-13%` red, `+4%` green) when the
-    client lets addons read mana as numbers, otherwise the current mana % next to the mana % you started the
-    fight at (`84%   MANA from 96%`) - see [Mana before / after](#mana-before--after),
+  - the **live mana** since the fight started, coloured **red** while you are below the mana you started the
+    fight with and **blue** while you are above it: the change in percent (`-13%` / `+4%`) when the client
+    lets addons read mana as numbers, otherwise the current mana % next to the mana % you started the fight at
+    (`84%   MANA from 96%`, the colour then comes from the change the addon can account for) - see
+    [Mana before / after](#mana-before--after),
   - the **last heal** and whether it got the **mana discount** (`+N MANA`, or why not),
   - the **mana saved** this fight,
   - your record line.
@@ -190,7 +192,10 @@ mana gains outside of regen are not in the estimate.
 but never compared or used in arithmetic (that is a Lua error), so `UnitPower` cannot simply be subtracted.
 The addon then reads the mana % through the game's own curve API (`UnitPowerPercent` with
 `CurveConstants.ScaleTo100`) and shows the two readings instead: the current mana % on the HUD
-(`84%   MANA from 96%`) and `Mana before combat` / `Mana after combat` in the report. `/sph diag` shows which
+(`84%   MANA from 96%`) and `Mana before combat` / `Mana after combat` in the report. The HUD colours that
+percentage **red** while it is below the mana you started the fight with and **blue** while it is above it; the
+sign comes from the same tracked change as the report's MANA DELTA column (refunds + regen − spell costs), so
+a potion can throw the colour off for a moment. `/sph diag` shows which
 mode the client is in (`UnitPower=SECRET` or a number).
 
 ## FAQ
@@ -224,8 +229,11 @@ own numbers.
 WoW Forever gives addons the player's mana as a *secret value*: it can be shown but never compared or used in
 arithmetic, so the difference between two readings cannot be computed. The addon reads the mana % through the
 game's own curve API (`UnitPowerPercent` + `CurveConstants.ScaleTo100`) and shows the current % next to the %
-you started the fight with. When the client allows plain numbers (and in `/sph demo`) the delta and its green /
-red colour are shown. `/sph diag` tells you which mode the client is in.
+you started the fight with. When the client allows plain numbers (and in `/sph demo`) the delta itself is
+shown (`-12%`). Either way the number is coloured red while you are below the starting mana and blue while you
+are above it; with secret mana the colour comes from the tracked change (refunds + regen − spell costs), so a
+potion or another gain outside regen can leave it red for a moment. `/sph diag` tells you which mode the client
+is in.
 
 **Why is my streak broken after two Renews?**
 The talent only pays when the previous heal was a *different* spell. Alternate your heals (Renew → Flash Heal →

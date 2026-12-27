@@ -168,6 +168,15 @@ function Regen.Cancel()
 	end
 end
 
+-- Mana regenerated so far in the running fight, or nil while the rates are unknown.
+function Regen.Current()
+	if not state.active or not state.readable then
+		return nil
+	end
+	sample(GetTime())
+	return state.innerMana + state.outerMana
+end
+
 -- The fight's regen, or nil when the client hid the rates the whole time.
 function Regen.Stop()
 	if not state.active then
