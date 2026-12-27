@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.10.2
+
+- Fixed the dungeon report showing when you died: releasing your spirit puts the ghost at the graveyard
+  (outside the instance), which the addon took as "left the dungeon". While you are a ghost the run now stays
+  open, walking back in continues the same run, and the run is only closed once you leave alive.
+- A run left behind alive outside the instance (spirit-healer res, then walking off) is closed after 30 s.
+- No mana samples are taken while dead.
+
 ## 1.10.1
 
 - `/sph demo` now ends with the dungeon report: once the demo's combat report goes away (clicked, or after its

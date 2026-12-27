@@ -158,6 +158,25 @@ end
 
 -- Entering a dungeon or raid starts a run; leaving it ends the run and shows
 -- the run report.
+local function PlayerIsGhost()
+	local fn = rawget(_G, "UnitIsDeadOrGhost")
+	if not fn then
+		return false
+	end
+	local ok, dead = pcall(fn, "player")
+	if not ok or ns.IsHidden(dead) then
+		return false
+	end
+	return dead == true
+end
+
+-- Dying in a dungeon sends the ghost to the graveyard, which is outside the
+-- instance - that is not the end of the run. A run left open while the player
+-- is alive outside (a spirit-healer resurrect, then walking off) is closed
+-- after this long.
+local OUTSIDE_GRACE = 30
+local outsideSince
+
 local function UpdateRunZone()
 	if not ns.Run then
 		return
@@ -167,6 +186,7 @@ local function UpdateRunZone()
 		return
 	end
 	if inInstance == true and (instanceType == "party" or instanceType == "raid") then
+		outsideSince = nil
 		local okInfo, name, _, _, _, _, _, _, mapID = pcall(GetInstanceInfo)
 		if not okInfo then
 			name, mapID = nil, nil
@@ -178,7 +198,34 @@ local function UpdateRunZone()
 			mapID = nil
 		end
 		ns.Run.Enter(name or "Instance", instanceType, mapID)
+	elseif PlayerIsGhost() then
+		-- a dead player's ghost is parked at the graveyard: the run carries on
+		outsideSince = nil
 	else
+		outsideSince = nil
+		ns.Run.Leave()
+	end
+end
+
+-- While a run is open but the player is outside any instance: a ghost keeps it
+-- open (coming back in continues the same run); alive outside closes it after
+-- the grace time (a spirit-healer resurrect, for example).
+local function CheckRunOutside()
+	if not (ns.Run and ns.Run.IsActive()) then
+		outsideSince = nil
+		return
+	end
+	local ok, inInstance = pcall(IsInInstance)
+	if not ok or ns.IsHidden(inInstance) then
+		return
+	end
+	if inInstance == true or PlayerIsGhost() then
+		outsideSince = nil
+		return
+	end
+	outsideSince = outsideSince or GetTime()
+	if GetTime() - outsideSince >= OUTSIDE_GRACE then
+		outsideSince = nil
 		ns.Run.Leave()
 	end
 end
@@ -745,7 +792,8 @@ function handlers.PLAYER_LOGIN()
 			if not state.enabled then
 				return
 			end
-			if ns.Run and ns.Run.IsActive() then
+			CheckRunOutside()
+			if ns.Run and ns.Run.IsActive() and not PlayerIsGhost() then
 				ns.Run.SampleMana(state.inCombat)
 			end
 			if state.inCombat then

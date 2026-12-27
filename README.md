@@ -126,7 +126,11 @@ actually reports some.
 
 Entering a dungeon (`party`) or a raid (`raid`) instance starts a run; leaving it ends the run and shows the
 report on the right side of the screen (same look as the combat report, click to close, `/sph run` to see it
-again). It sums up every fight of the run:
+again). **Dying does not end the run**: while your ghost is at the graveyard the run stays open, and walking
+back into the instance (as a ghost, or after a spirit-healer res) carries on the same run. A run left behind
+alive outside the instance (e.g. ressed at the graveyard and walking off) is closed after 30 seconds.
+
+It sums up every fight of the run:
 
 | Line | What it is |
 | --- | --- |
