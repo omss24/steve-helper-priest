@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.4
+
+- Weakened Soul list is always in the same alphabetical order (case-insensitive, by name): rows no longer move
+  up when they turn `READY` or when a timer runs out, and a new member slots in at its letter.
+
 ## 1.11.3
 
 - Fixed the Weakened Soul timer sometimes not starting when someone was already on the list: the addon used the

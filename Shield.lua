@@ -323,8 +323,9 @@ function Shield.Refresh()
 	end
 end
 
--- Rows for the panel: { name, seconds } while Weakened Soul is up, and
--- { name, ready = true } once it dropped (green for READY_SECONDS).
+-- Rows for the panel, always in the same alphabetical order: { name, seconds }
+-- while Weakened Soul is up, { name, ready = true } once it dropped (green for
+-- READY_SECONDS).
 function Shield.Rows()
 	local rows = {}
 	if demo then
@@ -332,9 +333,9 @@ function Shield.Rows()
 		for _, row in ipairs(demo) do
 			local left = row.ready and 0 or (row.seconds - (now - row.at))
 			if left > 0 then
-				rows[#rows + 1] = { name = row.name, seconds = left, sort = left, unit = row.unit, class = row.class }
+				rows[#rows + 1] = { name = row.name, seconds = left, unit = row.unit, class = row.class }
 			else
-				rows[#rows + 1] = { name = row.name, ready = true, sort = -1, unit = row.unit, class = row.class }
+				rows[#rows + 1] = { name = row.name, ready = true, unit = row.unit, class = row.class }
 			end
 		end
 	else
@@ -342,15 +343,16 @@ function Shield.Rows()
 		for name, entry in pairs(entries) do
 			local left = entry.untilAt - now
 			if left > 0 then
-				rows[#rows + 1] = { name = name, seconds = left, sort = left, unit = entry.unit }
+				rows[#rows + 1] = { name = name, seconds = left, unit = entry.unit }
 			elseif entry.readyAt and now - entry.readyAt < READY_SECONDS then
-				rows[#rows + 1] = { name = name, ready = true, sort = -1, unit = entry.unit }
+				rows[#rows + 1] = { name = name, ready = true, unit = entry.unit }
 			end
 		end
 	end
 	table.sort(rows, function(a, b)
-		if a.sort ~= b.sort then
-			return a.sort < b.sort
+		local an, bn = a.name:lower(), b.name:lower()
+		if an ~= bn then
+			return an < bn
 		end
 		return a.name < b.name
 	end)

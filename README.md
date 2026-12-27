@@ -191,6 +191,8 @@ Where the numbers come from:
 - **Boss fights / PvP**: Forever hides aura data there, so the panel falls back to your own cast timer for the
   15 s. `/sph shield` prints the current rows and whether auras are readable right now.
 - Party members who leave the group are dropped from the list, and the list is capped at 6 rows.
+- The rows always stay in the same alphabetical order (`Alpha`, `Mage`, `Tank`) — a row that turns `READY` keeps its
+  place instead of jumping up, so the panel does not reshuffle while you heal.
 - A member out of range reports no auras at all, which is not a dropped debuff: the panel checks the distance
   (`UnitInRange`) and keeps the cast timer going instead of flipping to `READY`.
 - If something does go wrong, the addon catches the error instead of breaking: it prints `error in <event>: ...`
