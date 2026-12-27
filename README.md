@@ -54,7 +54,8 @@ mana the fight regenerated and how much mana you had before and after.
 - **After a dungeon or raid run** (when you leave the instance) it shows a **run report**: fights, run time,
   time in combat, total healing (cast-time / instant / absorb / overheal), the top heal, heals cast, and with
   Litany of Light the best streak, the mana saved and the discounted heals, plus the average mana (in fights
-  and over the run) when the client allows reading it and the mana start -> end readings.
+  and over the run) when the client allows reading it and the mana start -> end readings. It stays ~1 minute
+  and fades out in 0.3 s once its time is up or you click it, like the combat report.
 - **Large numbers are shortened** the way the game's own UI does: `980` stays `980`, then `1k`, `1.5k`,
   `12.8k`, `2.3m` — in the HUD, the combat and run reports, and the chat lines.
 - Keeps **per-character records**: best streak, best mana saved in one fight, lifetime mana saved, fights, best

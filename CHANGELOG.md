@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.7
+
+- The dungeon / raid report now fades out in 0.3 s too (it was 1 s), the same quick fade the combat report
+  uses once its minute is up or you click it.
+
 ## 1.10.6
 
 - The combat report now fades out in 0.3 s instead of 1 s, both when its minute is up and when you click it (the
