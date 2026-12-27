@@ -143,6 +143,24 @@ local function matchGroupName(name, unitOf)
 	end
 end
 
+-- Is the client able to see this unit's auras at all? A party member out of
+-- range has no readable auras at all, which must not look like "the debuff is
+-- gone". Returns inRange, known.
+local function inRange(unit)
+	if unit == "player" then
+		return true, true
+	end
+	local fn = rawget(_G, "UnitInRange")
+	if not fn then
+		return nil, false
+	end
+	local ok, inside, checked = pcall(fn, unit)
+	if not ok or ns.IsHidden(checked) or checked ~= true or ns.IsHidden(inside) then
+		return nil, false
+	end
+	return inside == true, true
+end
+
 -- Weakened Soul on a unit: seconds left and "present", nil and "absent", or nil
 -- and "unknown" when the client hides auras (boss fights, PvP).
 local function readWeakenedSoul(unit)
@@ -178,26 +196,27 @@ local function readWeakenedSoul(unit)
 	return math.max(0, expires - GetTime()), "present"
 end
 
--- Power Word: Shield went off on targetName: the timer starts right here, so
--- the panel switches from READY to the countdown on the cast itself.
+-- Power Word: Shield went off: the timer starts right here, so the panel
+-- switches from READY to the countdown on the cast itself. targetName is the
+-- cast event's target and only passed when it belongs to this cast (instant
+-- casts do not always send it); the current target is the fallback.
 function Shield.OnCast(spellID, targetName)
-	local name = targetName
-	if type(name) ~= "string" or ns.IsHidden(name) or name == "" then
-		name = unitName("target")
-	end
 	local now = GetTime()
-	local isShield = Shield.IsShieldSpell(spellID)
-	if not isShield then
+	local castName = type(targetName) == "string" and not ns.IsHidden(targetName) and targetName ~= ""
+		and targetName or nil
+	if not Shield.IsShieldSpell(spellID) then
 		-- remember it: if Weakened Soul shows up on that target right after, the
 		-- spell was a Power Word: Shield the client could not name for us
-		lastCast = { spellID = spellID, name = name, at = now, shield = false }
-		return false
-	end
-	if not name then
+		lastCast = { spellID = spellID, name = castName or unitName("target"), at = now, shield = false }
 		return false
 	end
 	local _, unitOf = groupNames()
-	name = matchGroupName(name, unitOf) or name
+	local name = matchGroupName(castName, unitOf) or matchGroupName(unitName("target"), unitOf)
+		or castName or unitName("target")
+	if not name then
+		lastCast = { spellID = spellID, at = now, shield = true, spell = spellName(spellID) }
+		return false
+	end
 	lastCast = { spellID = spellID, name = name, at = now, shield = true, spell = spellName(spellID) }
 	entries[name] = {
 		name = name,
@@ -235,6 +254,7 @@ local function syncMember(name, unit, now)
 		end
 		entry.untilAt = now + secs
 		entry.readyAt = nil
+		entry.auraSeen = true
 		-- just after our own cast the aura still runs its full time: learn it
 		if entry.fromCast and now - entry.castAt <= 2.5 then
 			entry.fromCast = false
@@ -244,7 +264,18 @@ local function syncMember(name, unit, now)
 			end
 		end
 	elseif entry then
-		if state == "absent" and entry.untilAt > now and now - entry.castAt >= SETTLE then
+		local absent = state == "absent"
+		if absent then
+			local inside, known = inRange(unit)
+			if known then
+				-- a member out of range reports no auras at all
+				absent = inside
+			else
+				-- cannot check the distance: only trust "absent" once the aura was seen
+				absent = entry.auraSeen == true
+			end
+		end
+		if absent and entry.untilAt > now and now - entry.castAt >= SETTLE then
 			entry.untilAt = now -- the debuff is gone early (dispelled, cleansed)
 		end
 		if entry.untilAt <= now and not entry.readyAt then
@@ -360,25 +391,37 @@ end
 -- For /sph shield.
 function Shield.Describe()
 	local rows = Shield.Rows()
+	local names, unitOf = groupNames()
+	local auraOf, readable, hidden = {}, false, false
+	for _, name in ipairs(names) do
+		local _, state = readWeakenedSoul(unitOf[name])
+		auraOf[name] = state
+		if state == "unknown" then
+			hidden = true
+		else
+			readable = true
+		end
+	end
 	local parts = {}
 	for _, row in ipairs(rows) do
+		local state = auraOf[row.name]
+		local suffix = state and (" [" .. state .. "]") or ""
 		if row.ready then
-			parts[#parts + 1] = row.name .. " READY"
+			parts[#parts + 1] = row.name .. " READY" .. suffix
 		else
-			parts[#parts + 1] = ("%s %ds"):format(row.name, math.ceil(row.seconds))
+			parts[#parts + 1] = ("%s %ds%s"):format(row.name, math.ceil(row.seconds), suffix)
 		end
 	end
 	local listed = #parts > 0 and table.concat(parts, ", ") or "nobody shielded right now"
-	local aura = "hidden by the client"
-	local _, unitOf = groupNames()
-	for name in pairs(entries) do
-		if unitOf[name] then
-			local _, state = readWeakenedSoul(unitOf[name])
-			if state ~= "unknown" then
-				aura = "readable"
-			end
-			break
-		end
+	local aura
+	if readable and hidden then
+		aura = "partly readable"
+	elseif readable then
+		aura = "readable"
+	elseif hidden then
+		aura = "hidden by the client"
+	else
+		aura = "no group to check"
 	end
 	local cast = "no cast seen yet"
 	if lastCast then

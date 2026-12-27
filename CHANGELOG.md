@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.11.3
+
+- Fixed the Weakened Soul timer sometimes not starting when someone was already on the list: the addon used the
+  target of the last `UNIT_SPELLCAST_SENT` even when that event did not belong to this cast (instant casts do not
+  always send it), so a shield on a second member could be timed on the first one. Only a fresh sent event
+  (0.5 s) is used now, otherwise the current target.
+- Fixed a member out of range flipping to `READY` right after the shield: the client reports no auras at all for
+  a unit out of range, which looked like a dropped debuff. The distance is checked (`UnitInRange`) and the cast
+  timer stands; when the client cannot tell the distance, `absent` only counts once the aura was actually seen.
+- Errors are no longer silent: event handlers and the ticker run in `pcall`, an error prints
+  `error in <event>: ...` once in chat and `/sph errors` lists them (plus the last one saved as `lastError`).
+- `/sph shield` now shows the aura state per member (`Tank 8s [present]`) and the last cast the addon saw.
+
 ## 1.11.2
 
 - Weakened Soul tracker updates on the cast itself: the row goes from `READY` to the countdown the moment the

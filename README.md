@@ -91,7 +91,8 @@ Then `/reload` in game (or restart the client).
 | `/sph demo` | Preview the HUD and the combat report out of combat, then the dungeon report once the combat report goes away (does not touch records). Shows the talent version when you have Litany of Light, or the heals + mana version without it |
 | `/sph meter` | Show the game's damage meter numbers for the current session (per-spell healing, surplus/overheal) |
 | `/sph regen` | Show your current mana regen rates (outside / inside the 5-second rule) |
-| `/sph shield` (or `/sph ws`) | Show the Weakened Soul timers and whether the client lets the addon read auras |
+| `/sph shield` (or `/sph ws`) | Show the Weakened Soul timers, the aura state per member and the last cast the addon saw |
+| `/sph errors` | Show any Lua error the addon caught this session (also the last one saved) |
 | `/sph diag` | What the client lets the addon read (mana secret or plain, regen, instance) - for bug reports |
 | `/sph run` | Show the last dungeon / raid report again |
 | `/sph reset` | Clear your records |
@@ -190,6 +191,10 @@ Where the numbers come from:
 - **Boss fights / PvP**: Forever hides aura data there, so the panel falls back to your own cast timer for the
   15 s. `/sph shield` prints the current rows and whether auras are readable right now.
 - Party members who leave the group are dropped from the list, and the list is capped at 6 rows.
+- A member out of range reports no auras at all, which is not a dropped debuff: the panel checks the distance
+  (`UnitInRange`) and keeps the cast timer going instead of flipping to `READY`.
+- If something does go wrong, the addon catches the error instead of breaking: it prints `error in <event>: ...`
+  once in chat and `/sph errors` lists it (the last one is kept in the saved variables as `lastError`).
 
 ## Mana regen and the 5-second rule
 

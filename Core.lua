@@ -38,6 +38,28 @@ local function Print(msg)
 end
 ns.Print = Print
 
+-- Anything that goes wrong inside the addon is caught, kept and said once in
+-- chat, so a bug in a handler never breaks the rest of the addon and /sph
+-- errors can show what happened.
+local errors = {}
+local errorsShown = {}
+
+local function RecordError(where, err)
+	local text = tostring(where) .. ": " .. tostring(err)
+	if #errors >= 20 then
+		table.remove(errors, 1)
+	end
+	errors[#errors + 1] = text
+	if ns.db then
+		ns.db.lastError = text
+	end
+	if not errorsShown[text] then
+		errorsShown[text] = true
+		Print("|cffff7366error|r in " .. text .. "  (/sph errors)")
+	end
+end
+ns.RecordError = RecordError
+
 local function InitDB()
 	if type(StevePriestHelperDB) ~= "table" then
 		StevePriestHelperDB = {}
@@ -893,7 +915,7 @@ end
 
 local events = CreateFrame("Frame")
 local handlers = {}
-local sentTo
+local sentTo, sentAt
 local RefreshManaNow
 
 function handlers.ADDON_LOADED(name)
@@ -917,23 +939,28 @@ function handlers.PLAYER_LOGIN()
 			if not state.enabled then
 				return
 			end
-			CheckRunOutside()
-			if ns.Shield then
-				ns.Shield.Refresh() -- check the timers against the real auras
-				if ns.UI and ns.UI.UpdateShieldPanel then
-					ns.UI.UpdateShieldPanel()
+			local ok, err = pcall(function()
+				CheckRunOutside()
+				if ns.Shield then
+					ns.Shield.Refresh() -- check the timers against the real auras
+					if ns.UI and ns.UI.UpdateShieldPanel then
+						ns.UI.UpdateShieldPanel()
+					end
 				end
-			end
-			if ns.Run and ns.Run.IsActive() and not PlayerIsGhost() then
-				ns.Run.SampleMana(state.inCombat)
-			end
-			if state.inCombat then
-				RefreshManaNow()
-			else
-				SnapshotPreCombatMana()
-				if ns.Regen and ns.Regen.CacheRates then
-					ns.Regen.CacheRates() -- regen rates are secret in combat
+				if ns.Run and ns.Run.IsActive() and not PlayerIsGhost() then
+					ns.Run.SampleMana(state.inCombat)
 				end
+				if state.inCombat then
+					RefreshManaNow()
+				else
+					SnapshotPreCombatMana()
+					if ns.Regen and ns.Regen.CacheRates then
+						ns.Regen.CacheRates() -- regen rates are secret in combat
+					end
+				end
+			end)
+			if not ok then
+				RecordError("ticker", err)
 			end
 		end)
 	end
@@ -1032,6 +1059,7 @@ handlers.CHARACTER_POINTS_CHANGED = onTalentChange
 
 function handlers.UNIT_SPELLCAST_SENT(unit, target)
 	sentTo = target
+	sentAt = GetTime()
 	if not state.inCombat then
 		SnapshotPreCombatMana()
 	end
@@ -1047,7 +1075,13 @@ function handlers.UNIT_SPELLCAST_SUCCEEDED(unit, castGUID, spellID)
 	if state.enabled and state.inCombat then
 		state.costs = (state.costs or 0) + SpellManaCost(spellID)
 	end
-	if state.enabled and ns.Shield and ns.Shield.OnCast(spellID, sentTo) then
+	-- the cast's own target: instant casts do not always send the event, so an
+	-- old value must not be taken for this cast's target
+	local castTarget
+	if sentTo and sentAt and GetTime() - sentAt <= 0.5 then
+		castTarget = sentTo
+	end
+	if state.enabled and ns.Shield and ns.Shield.OnCast(spellID, castTarget) then
 		if ns.UI and ns.UI.UpdateShieldPanel then
 			ns.UI.UpdateShieldPanel()
 		end
@@ -1058,7 +1092,10 @@ end
 events:SetScript("OnEvent", function(_, event, ...)
 	local handler = handlers[event]
 	if handler then
-		handler(...)
+		local ok, err = pcall(handler, ...)
+		if not ok then
+			RecordError(tostring(event), err)
+		end
 	end
 end)
 
@@ -1120,10 +1157,27 @@ local function printHelp()
 	Print("/sph regen - show your current mana regen rates")
 	Print("/sph shield - show the Weakened Soul timers")
 	Print("/sph diag - what the client lets the addon read (for bug reports)")
+	Print("/sph errors - show any error the addon caught")
 	Print("/sph run - show the last dungeon / raid report again")
 	Print("/sph reset - clear your records")
 	Print("/sph pos - put the window back in its default place")
 	Print("Drag the window to move it.")
+end
+
+local function printErrors()
+	if #errors == 0 then
+		local last = ns.db and ns.db.lastError
+		if last then
+			Print("No errors this session. Last one saved: " .. tostring(last))
+		else
+			Print("No errors recorded.")
+		end
+		return
+	end
+	Print(("Errors this session (%d):"):format(#errors))
+	for _, line in ipairs(errors) do
+		Print("|cffff7366" .. line .. "|r")
+	end
 end
 
 local function printMeter()
@@ -1202,6 +1256,8 @@ SlashCmdList["STEVEPRIESTHELPER"] = function(msg)
 		end
 	elseif cmd == "diag" then
 		printDiag()
+	elseif cmd == "errors" or cmd == "error" then
+		printErrors()
 	elseif cmd == "run" then
 		if ns.Run and ns.Run.last and ns.UI and ns.UI.ShowRunReport then
 			ns.UI.ShowRunReport(ns.Run.last)
