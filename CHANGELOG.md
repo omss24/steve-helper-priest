@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.10.0
+
+- Dungeon / raid report: entering an instance starts a run, leaving it ends the run and shows a **DUNGEON
+  REPORT** (or RAID REPORT) panel on the right - fights, run time, time in combat, total healing with the
+  instant / cast split and overheal, shield absorb, the top heal spell, heals cast, and with Litany of Light the
+  best streak, mana saved and discounted heals. Avg mana in fights and during the run are sampled once a second
+  (plain numbers), and `Mana start -> end` works with secret mana too.
+- Run records saved per character: best run healing (+ the run's name), best run streak, runs finished; the
+  report footer shows the best run and a `NEW RECORD!` line; a one-line summary goes to chat at the end.
+- New `/sph run` command reopens the last run report.
+- The report panels share the line-list renderer; the combat report uses the same code as before.
+
 ## 1.9.0
 
 - Fixed the mana delta never showing in a real fight: WoW Forever hands addons the player's mana as a **secret

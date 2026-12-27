@@ -43,6 +43,14 @@ local summaryHasTalent = true -- the frame layout currently applied
 local SUMMARY_NOTE_TOP = 74 -- first line when the streak / mana columns are hidden
 local SUMMARY_NOTE_H = 78
 
+local RUN_LINE_POOL = 18
+local RUN_LINE_TOP = 66
+local runReport, runTitle, runSubtitle, runDivider
+local runLines = {}
+local runFooter, runFooter2
+local runFadeIn, runFadeOut
+local runToken = 0
+
 local function setColor(fs, c)
 	fs:SetTextColor(c[1], c[2], c[3])
 end
@@ -503,6 +511,67 @@ end
 -- After-combat summary (shows, then fades away)
 -- ---------------------------------------------------------------------------
 
+-- A pool of "label ... value" rows used by the report panels. drawLines places
+-- them from startY and returns the y of the last row.
+local function newLinePool(parent, count)
+	local pool = {}
+	for i = 1, count do
+		local line = CreateFrame("Frame", nil, parent)
+		line:SetSize(SUMMARY_W - 32, 16)
+		line.label = newText(line, 12, WHITE)
+		line.label:SetPoint("LEFT", 0, 0)
+		line.value = newText(line, 12, WHITE)
+		line.value:SetPoint("RIGHT", 0, 0)
+		line.value:SetJustifyH("RIGHT")
+		line:Hide()
+		pool[i] = line
+	end
+	return pool
+end
+
+local function drawLines(parent, pool, items, startY)
+	local y = startY
+	local lastTop = startY
+	for i = 1, #pool do
+		local line = pool[i]
+		local item = items[i]
+		if item then
+			if item.header and i > 1 then
+				y = y + 6
+			end
+			line:ClearAllPoints()
+			line:SetPoint("TOP", parent, "TOP", 0, -y)
+			if item.header then
+				line.label:SetFont(FONT, 12, "OUTLINE")
+				setColor(line.label, MUTED)
+				line.value:SetFont(FONT, 14, "OUTLINE")
+				setColor(line.value, WHITE)
+			else
+				line.label:SetFont(FONT, 12, "OUTLINE")
+				setColor(line.label, WHITE)
+				line.value:SetFont(FONT, 12, "OUTLINE")
+				setColor(line.value, WHITE)
+			end
+			line.label:SetText(item.label)
+			line.value:SetText(item.value)
+			line:Show()
+			if item.header and line.value.GetStringWidth then
+				-- Long header values (the healing split) drop to 12 pt rather than
+				-- run into the label on the left.
+				local used = (line.label:GetStringWidth() or 0) + (line.value:GetStringWidth() or 0)
+				if used + 12 > SUMMARY_W - 32 then
+					line.value:SetFont(FONT, 12, "OUTLINE")
+				end
+			end
+			lastTop = y
+			y = y + SUMMARY_ROW_STEP
+		else
+			line:Hide()
+		end
+	end
+	return lastTop
+end
+
 local function buildSummary()
 	if summary then
 		return
@@ -576,17 +645,7 @@ local function buildSummary()
 	sumDivider:SetPoint("TOPRIGHT", -14, -119)
 	sumDivider:Hide()
 
-	for i = 1, SUMMARY_LINE_POOL do
-		local line = CreateFrame("Frame", nil, summary)
-		line:SetSize(SUMMARY_W - 32, 16)
-		line.label = newText(line, 12, WHITE)
-		line.label:SetPoint("LEFT", 0, 0)
-		line.value = newText(line, 12, WHITE)
-		line.value:SetPoint("RIGHT", 0, 0)
-		line.value:SetJustifyH("RIGHT")
-		line:Hide()
-		sumLines[i] = line
-	end
+	sumLines = newLinePool(summary, SUMMARY_LINE_POOL)
 
 	summaryFadeIn = summary:CreateAnimationGroup()
 	local fi = summaryFadeIn:CreateAnimation("Alpha")
@@ -697,45 +756,7 @@ local function applyBreakdown(b, regen, mana)
 	end
 
 	sumDivider:Show()
-	local y = lineTop
-	local lastTop = lineTop
-	for i = 1, SUMMARY_LINE_POOL do
-		local line = sumLines[i]
-		local item = lines[i]
-		if item then
-			if item.header and i > 1 then
-				y = y + 6
-			end
-			line:ClearAllPoints()
-			line:SetPoint("TOP", summary, "TOP", 0, -y)
-			if item.header then
-				line.label:SetFont(FONT, 12, "OUTLINE")
-				setColor(line.label, MUTED)
-				line.value:SetFont(FONT, 14, "OUTLINE")
-				setColor(line.value, WHITE)
-			else
-				line.label:SetFont(FONT, 12, "OUTLINE")
-				setColor(line.label, WHITE)
-				line.value:SetFont(FONT, 12, "OUTLINE")
-				setColor(line.value, WHITE)
-			end
-			line.label:SetText(item.label)
-			line.value:SetText(item.value)
-			line:Show()
-			if item.header and line.value.GetStringWidth then
-				-- Long header values (the healing split) drop to 12 pt rather than
-				-- run into the label on the left.
-				local used = (line.label:GetStringWidth() or 0) + (line.value:GetStringWidth() or 0)
-				if used + 12 > SUMMARY_W - 32 then
-					line.value:SetFont(FONT, 12, "OUTLINE")
-				end
-			end
-			lastTop = y
-			y = y + SUMMARY_ROW_STEP
-		else
-			line:Hide()
-		end
-	end
+	local lastTop = drawLines(summary, sumLines, lines, lineTop)
 
 	-- The footer sits 32 px above the bottom edge; leave 14 px under the last line
 	-- (without the footer there is no footer to leave room for).
@@ -788,6 +809,7 @@ function UI.ShowSummary(data)
 	end
 
 	applyBreakdown(data.breakdown, data.regen, data.mana)
+	UI.HideRunReport(true) -- the fight report takes the spot
 
 	summaryFadeIn:Stop()
 	summaryFadeOut:Stop()
@@ -830,6 +852,207 @@ function UI.HideSummary(immediate)
 	end
 end
 
+-- ---------------------------------------------------------------------------
+-- Dungeon / raid report (shown when the run ends)
+-- ---------------------------------------------------------------------------
+
+local function buildRunReport()
+	if runReport then
+		return
+	end
+	runReport = createPanel("StevePriestHelperRunReport")
+	runReport:SetFrameStrata("DIALOG")
+	runReport:SetSize(SUMMARY_W, 220)
+	runReport:SetPoint("RIGHT", UIParent, "RIGHT", -24, 0)
+	runReport:EnableMouse(true)
+	runReport:SetScript("OnMouseDown", function()
+		UI.HideRunReport()
+	end)
+	runReport:Hide()
+
+	runTitle = newText(runReport, 16, GOLD)
+	runTitle:SetPoint("TOP", 0, -12)
+	runTitle:SetJustifyH("CENTER")
+	runTitle:SetText("DUNGEON REPORT")
+
+	runSubtitle = newText(runReport, 12, WHITE)
+	runSubtitle:SetPoint("TOP", 0, -34)
+	runSubtitle:SetJustifyH("CENTER")
+	runSubtitle:SetText("")
+
+	runDivider = runReport:CreateTexture(nil, "ARTWORK")
+	runDivider:SetColorTexture(0.72, 0.55, 0.22, 0.35)
+	runDivider:SetHeight(1)
+	runDivider:SetPoint("TOPLEFT", 14, -56)
+	runDivider:SetPoint("TOPRIGHT", -14, -56)
+
+	runLines = newLinePool(runReport, RUN_LINE_POOL)
+
+	runFooter = newText(runReport, 11, WHITE)
+	runFooter:SetPoint("BOTTOM", 0, 32)
+	runFooter:SetJustifyH("CENTER")
+	runFooter:SetText("")
+
+	runFooter2 = newText(runReport, 10, MUTED)
+	runFooter2:SetPoint("BOTTOM", 0, 14)
+	runFooter2:SetJustifyH("CENTER")
+	runFooter2:SetText("")
+
+	runFadeIn = runReport:CreateAnimationGroup()
+	local fi = runFadeIn:CreateAnimation("Alpha")
+	fi:SetFromAlpha(0)
+	fi:SetToAlpha(1)
+	fi:SetDuration(0.25)
+	if runFadeIn.SetToFinalAlpha then
+		runFadeIn:SetToFinalAlpha(true)
+	end
+	runFadeIn:SetScript("OnFinished", function()
+		runReport:SetAlpha(1)
+	end)
+
+	runFadeOut = runReport:CreateAnimationGroup()
+	local fo = runFadeOut:CreateAnimation("Alpha")
+	fo:SetFromAlpha(1)
+	fo:SetToAlpha(0)
+	fo:SetDuration(1.0)
+	if runFadeOut.SetToFinalAlpha then
+		runFadeOut:SetToFinalAlpha(true)
+	end
+	runFadeOut:SetScript("OnFinished", function()
+		runReport:Hide()
+		runReport:SetAlpha(1)
+	end)
+end
+
+-- The lines of the run report from a Run.Summary() table.
+local function runReportLines(data)
+	local lines = {}
+	local function add(label, value)
+		lines[#lines + 1] = { label = label, value = value }
+	end
+	local function header(label, value)
+		lines[#lines + 1] = { header = true, label = label, value = value }
+	end
+
+	add("Fights", tostring(data.fights or 0))
+	add("Run time", ns.FormatTime(data.duration or 0))
+	add("In combat", ns.FormatTime(data.combatSeconds or 0))
+
+	if (data.healing or 0) > 0 or (data.absorb or 0) > 0 then
+		local headValue = ns.FormatNumber(data.healing or 0)
+		if data.split then
+			headValue = headValue .. ("  |cff9c9488(instant %s / cast %s)|r"):format(
+				ns.FormatNumber(data.instant or 0), ns.FormatNumber(data.cast or 0))
+		end
+		header("HEALING DONE", headValue)
+		if data.split then
+			add("Cast-time heals", ns.FormatNumber(data.cast or 0) .. overhealSuffix(data.castOverheal, data))
+			add("Instant heals", ns.FormatNumber(data.instant or 0) .. overhealSuffix(data.instantOverheal, data))
+		elseif data.hasOverheal and (data.overheal or 0) > 0 then
+			add("Overheal", ns.FormatNumber(data.overheal))
+		end
+		if (data.absorb or 0) > 0 then
+			add("Shield absorb", ns.FormatNumber(data.absorb))
+		end
+		if data.topSpell then
+			add("Top heal: " .. data.topSpell, ns.FormatNumber(data.topSpellAmount or 0))
+		end
+		if (data.casts or 0) > 0 then
+			add("Heals cast", tostring(data.casts))
+		end
+	end
+
+	if data.hasTalent then
+		header("LITANY OF LIGHT", ns.FormatNumber(data.manaSaved or 0))
+		add("Max streak", tostring(data.maxStreak or 0))
+		add("Mana saved", ns.FormatNumber(data.manaSaved or 0))
+		add("Discounted heals", tostring(data.discounts or 0))
+	end
+
+	if data.avgManaFight then
+		add("Avg mana in fights", ("%d%%"):format(data.avgManaFight))
+	end
+	if data.avgMana then
+		add("Avg mana during the run", ("%d%%"):format(data.avgMana))
+	end
+	if data.manaStart and data.manaEnd then
+		add("Mana start -> end", ("%d%% -> %d%%"):format(data.manaStart, data.manaEnd))
+	elseif data.manaStartText and data.manaEndText then
+		-- secret mana: the two readings can be shown, not their difference
+		add("Mana start -> end", data.manaStartText .. " -> " .. data.manaEndText)
+	end
+
+	while #lines > RUN_LINE_POOL do
+		lines[#lines] = nil
+	end
+	return lines
+end
+
+function UI.ShowRunReport(data)
+	if not data then
+		return
+	end
+	buildRunReport()
+	UI.HideSummary(true)
+	runToken = runToken + 1
+	local token = runToken
+
+	runTitle:SetText(data.kind == "raid" and "RAID REPORT" or "DUNGEON REPORT")
+	runSubtitle:SetText(data.name or "")
+
+	local lines = runReportLines(data)
+	local lastTop = drawLines(runReport, runLines, lines, RUN_LINE_TOP)
+	runReport:SetSize(SUMMARY_W, lastTop + 70)
+
+	if data.newHealing and (data.bestRunHealing or 0) > 0 then
+		runFooter:SetText(("NEW RECORD! Best run: %s healing (%s)"):format(
+			ns.FormatNumber(data.bestRunHealing), data.bestRunName or data.name or ""))
+	elseif (data.bestRunHealing or 0) > 0 then
+		runFooter:SetText(("Best run: %s healing (%s)"):format(
+			ns.FormatNumber(data.bestRunHealing), data.bestRunName or ""))
+	else
+		runFooter:SetText("")
+	end
+	if data.newStreak and (data.maxStreak or 0) > 0 then
+		runFooter2:SetText(("New streak record: %d in a row"):format(data.maxStreak))
+	elseif (data.runs or 0) > 0 then
+		runFooter2:SetText(("Runs finished: %d"):format(data.runs))
+	else
+		runFooter2:SetText("")
+	end
+
+	runFadeIn:Stop()
+	runFadeOut:Stop()
+	runReport:SetAlpha(0)
+	runReport:Show()
+	runFadeIn:Play()
+
+	C_Timer.After(SUMMARY_SECONDS, function()
+		if token ~= runToken then
+			return
+		end
+		if runReport and runReport:IsShown() then
+			runFadeOut:Stop()
+			runFadeOut:Play()
+		end
+	end)
+end
+
+function UI.HideRunReport(immediate)
+	runToken = runToken + 1
+	if not runReport then
+		return
+	end
+	runFadeIn:Stop()
+	runFadeOut:Stop()
+	if immediate then
+		runReport:Hide()
+		runReport:SetAlpha(1)
+	elseif runReport:IsShown() then
+		runFadeOut:Play()
+	end
+end
+
 function UI.HideAll()
 	if hud then
 		hudFadeIn:Stop()
@@ -843,6 +1066,7 @@ function UI.HideAll()
 	end
 	UI.HideIdleHud()
 	UI.HideSummary(true)
+	UI.HideRunReport(true)
 end
 
 function UI.ResetPosition()

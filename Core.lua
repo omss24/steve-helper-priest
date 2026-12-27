@@ -21,6 +21,7 @@ local state = {
 	manaBefore = nil, -- mana percent when the fight started (plain number, when readable)
 	manaNow = nil, -- live mana percent while in combat
 	manaAfter = nil,
+	fightStartedAt = 0,
 	manaBeforeText = nil, -- the same as text, when the client only gives a secret value
 	manaAfterText = nil,
 	preCombatMana = nil, -- last mana percent seen out of combat
@@ -45,6 +46,9 @@ local function InitDB()
 	db.bestMana = tonumber(db.bestMana) or 0
 	db.totalMana = tonumber(db.totalMana) or 0
 	db.combats = tonumber(db.combats) or 0
+	db.bestRunHealing = tonumber(db.bestRunHealing) or 0
+	db.bestRunStreak = tonumber(db.bestRunStreak) or 0
+	db.runs = tonumber(db.runs) or 0
 	db.x = tonumber(db.x) or 0
 	db.y = tonumber(db.y) or 180
 	ns.db = db
@@ -86,6 +90,7 @@ local function StartCombat()
 	end
 	state.inCombat = true
 	ResetCombatStats()
+	state.fightStartedAt = GetTime()
 	if state.preCombatMana then
 		state.manaBefore = state.preCombatMana
 		state.manaBeforeText = nil
@@ -106,6 +111,9 @@ local function StartCombat()
 	end
 	if ns.UI then
 		ns.UI.HideSummary(true)
+		if ns.UI.HideRunReport then
+			ns.UI.HideRunReport(true)
+		end
 		ns.UI.ShowHud()
 		ns.UI.UpdateHud()
 	end
@@ -135,6 +143,9 @@ local function RefreshBreakdown(data, attempt)
 		local breakdown = ns.Meter and ns.Meter.Breakdown()
 		if breakdown then
 			data.breakdown = breakdown
+			if ns.Run and ns.Run.NoteBreakdown then
+				ns.Run.NoteBreakdown(data) -- the damage meter was late: add it to the run
+			end
 			PrintBreakdown(breakdown)
 			if ns.UI and ns.UI.UpdateBreakdown then
 				ns.UI.UpdateBreakdown(breakdown, data.regen, data.mana)
@@ -143,6 +154,33 @@ local function RefreshBreakdown(data, attempt)
 		end
 		RefreshBreakdown(data, attempt + 1)
 	end)
+end
+
+-- Entering a dungeon or raid starts a run; leaving it ends the run and shows
+-- the run report.
+local function UpdateRunZone()
+	if not ns.Run then
+		return
+	end
+	local ok, inInstance, instanceType = pcall(IsInInstance)
+	if not ok or ns.IsHidden(inInstance) or ns.IsHidden(instanceType) then
+		return
+	end
+	if inInstance == true and (instanceType == "party" or instanceType == "raid") then
+		local okInfo, name, _, _, _, _, _, _, mapID = pcall(GetInstanceInfo)
+		if not okInfo then
+			name, mapID = nil, nil
+		end
+		if ns.IsHidden(name) then
+			name = nil
+		end
+		if ns.IsHidden(mapID) then
+			mapID = nil
+		end
+		ns.Run.Enter(name or "Instance", instanceType, mapID)
+	else
+		ns.Run.Leave()
+	end
 end
 
 -- In a dungeon or raid the HUD is hidden between pulls, so a small panel at the
@@ -236,6 +274,9 @@ local function EndCombat()
 		if data then
 			data.breakdown = ns.Meter and ns.Meter.Breakdown() or nil
 			data.regen = regen
+			if ns.Run and ns.Run.IsActive() then
+				ns.Run.NoteFight(data, GetTime() - (state.fightStartedAt or GetTime()))
+			end
 			ns.UI.ShowSummary(data)
 			if data.breakdown then
 				PrintBreakdown(data.breakdown)
@@ -646,6 +687,7 @@ end
 
 function handlers.PLAYER_LOGIN()
 	ApplyGate(false)
+	UpdateRunZone()
 	C_Timer.After(2, function()
 		ApplyGate(true)
 		RefreshIdleHud()
@@ -656,6 +698,9 @@ function handlers.PLAYER_LOGIN()
 		C_Timer.NewTicker(1.0, function()
 			if not state.enabled then
 				return
+			end
+			if ns.Run and ns.Run.IsActive() then
+				ns.Run.SampleMana(state.inCombat)
 			end
 			if state.inCombat then
 				RefreshManaNow()
@@ -699,6 +744,7 @@ end
 
 function handlers.PLAYER_ENTERING_WORLD()
 	ApplyGate(true)
+	UpdateRunZone()
 	if state.enabled and UnitAffectingCombat("player") and not state.inCombat then
 		StartCombat()
 	end
@@ -826,6 +872,7 @@ local function printHelp()
 	Print("/sph meter - show the game's damage meter numbers for this fight")
 	Print("/sph regen - show your current mana regen rates")
 	Print("/sph diag - what the client lets the addon read (for bug reports)")
+	Print("/sph run - show the last dungeon / raid report again")
 	Print("/sph reset - clear your records")
 	Print("/sph pos - put the window back in its default place")
 	Print("Drag the window to move it.")
@@ -903,6 +950,12 @@ SlashCmdList["STEVEPRIESTHELPER"] = function(msg)
 		end
 	elseif cmd == "diag" then
 		printDiag()
+	elseif cmd == "run" then
+		if ns.Run and ns.Run.last and ns.UI and ns.UI.ShowRunReport then
+			ns.UI.ShowRunReport(ns.Run.last)
+		else
+			Print("No finished dungeon or raid run yet.")
+		end
 	elseif cmd == "reset" then
 		if ns.db then
 			ns.db.bestStreak, ns.db.bestMana, ns.db.totalMana, ns.db.combats = 0, 0, 0, 0

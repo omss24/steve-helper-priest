@@ -34,6 +34,21 @@ function ns.InDungeonOrRaid()
 	return instanceType == "party" or instanceType == "raid"
 end
 
+-- Seconds as "m:ss" (or "h:mm:ss" past an hour).
+function ns.FormatTime(seconds)
+	local total = math.floor((tonumber(seconds) or 0) + 0.5)
+	if total < 0 then
+		total = 0
+	end
+	local h = math.floor(total / 3600)
+	local m = math.floor((total % 3600) / 60)
+	local s = total % 60
+	if h > 0 then
+		return ("%d:%02d:%02d"):format(h, m, s)
+	end
+	return ("%d:%02d"):format(m, s)
+end
+
 function ns.FormatNumber(n)
 	local s = tostring(math.floor(tonumber(n) or 0))
 	local k

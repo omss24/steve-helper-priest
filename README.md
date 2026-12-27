@@ -46,7 +46,12 @@ mana the fight regenerated and how much mana you had before and after.
     (Power Word: Shield and other absorbs), and the **overheal** of each heal row when the client reports it,
   - the **mana regen** split by the 5-second rule: `In 5s rule (casting)` and `Outside 5s rule`, each with the
     seconds the fight spent there.
-- Keeps **per-character records**: best streak, best mana saved in one fight, lifetime mana saved, fights.
+- **After a dungeon or raid run** (when you leave the instance) it shows a **run report**: fights, run time,
+  time in combat, total healing (cast-time / instant / absorb / overheal), the top heal, heals cast, and with
+  Litany of Light the best streak, the mana saved and the discounted heals, plus the average mana (in fights
+  and over the run) when the client allows reading it and the mana start -> end readings.
+- Keeps **per-character records**: best streak, best mana saved in one fight, lifetime mana saved, fights, best
+  run healing, best run streak, runs finished.
 - One-line summaries are also printed to chat so the numbers survive the report fading.
 
 ## Installation
@@ -74,6 +79,7 @@ Then `/reload` in game (or restart the client).
 | `/sph meter` | Show the game's damage meter numbers for the current session (per-spell healing, surplus/overheal) |
 | `/sph regen` | Show your current mana regen rates (outside / inside the 5-second rule) |
 | `/sph diag` | What the client lets the addon read (mana secret or plain, regen, instance) - for bug reports |
+| `/sph run` | Show the last dungeon / raid report again |
 | `/sph reset` | Clear your records |
 | `/sph pos` | Put the window (and the dungeon/raid last-heal panel) back in its default place |
 
@@ -116,7 +122,30 @@ the spell data, so it is counted as a cast-time heal.
 Overheal comes from the meter's per-spell surplus value (`overkillAmount`); it is only shown when the client
 actually reports some.
 
-### Mana regen and the 5-second rule
+### Dungeon / raid report
+
+Entering a dungeon (`party`) or a raid (`raid`) instance starts a run; leaving it ends the run and shows the
+report on the right side of the screen (same look as the combat report, click to close, `/sph run` to see it
+again). It sums up every fight of the run:
+
+| Line | What it is |
+| --- | --- |
+| `Fights`, `Run time`, `In combat` | fights the addon tracked, total time in the instance, time in combat |
+| `HEALING DONE` | total healing of the fights, with the instant / cast-time split |
+| `Cast-time heals`, `Instant heals` | the two totals, each with its overheal when the meter reports it |
+| `Shield absorb` | Power Word: Shield and other absorbs |
+| `Top heal: <spell>` | the spell that healed the most over the run |
+| `Heals cast` | healing casts the addon saw |
+| `LITANY OF LIGHT` (talent only) | mana saved over the run |
+| `Max streak`, `Discounted heals` | best streak of the run, number of discounted heals |
+| `Avg mana in fights`, `Avg mana during the run` | one sample per second, when the client gives plain numbers |
+| `Mana start -> end` | mana % when the run started and when it ended (works with secret mana too) |
+
+The footer shows your best run so far (most healing in a single run) and a new record when you beat it. The
+run's records are saved per character (`bestRunHealing`, `bestRunStreak`, `runs`). The healing numbers come
+from the game's damage meter per fight, so a run without the meter simply shows the other lines.
+
+## Mana regen and the 5-second rule
 
 The report integrates the client's own regeneration rates (`GetManaRegen`, mana per second outside and inside
 the 5-second rule) over the time the fight spent in each state:
@@ -196,6 +225,7 @@ Renew …) to keep the streak.
 | `Spells.lua` | Every healing spell and rank with the 1.60.1 base mana cost |
 | `Meter.lua` | Reads the built-in damage meter (`C_DamageMeter`) for the healing breakdown |
 | `Regen.lua` | Tracks the 5-second rule and the mana the fight regenerated |
+| `Run.lua` | Dungeon / raid run tracking and its report data |
 | `Mana.lua` | Reads the player's mana (plain numbers, or the secret curve reading) |
 | `UI.lua` | Combat HUD, after-combat report, animations |
 | `Util.lua` | Number formatting, hidden-value guard |
