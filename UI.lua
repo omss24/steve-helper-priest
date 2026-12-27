@@ -21,6 +21,7 @@ local SUMMARY_ROW_STEP = 20
 local SUMMARY_LINE_POOL = 12
 local DEFAULT_X, DEFAULT_Y = 0, 180
 local SUMMARY_SECONDS = 60
+local SUMMARY_FADE_OUT = 0.3 -- quick fade once the report is dismissed or its time is up
 
 local hud, titleText, rankText
 local manaHolder, manaValue, manaLabel
@@ -685,7 +686,7 @@ local function buildSummary()
 	local fo = summaryFadeOut:CreateAnimation("Alpha")
 	fo:SetFromAlpha(1)
 	fo:SetToAlpha(0)
-	fo:SetDuration(1.0)
+	fo:SetDuration(SUMMARY_FADE_OUT)
 	if summaryFadeOut.SetToFinalAlpha then
 		summaryFadeOut:SetToFinalAlpha(true)
 	end

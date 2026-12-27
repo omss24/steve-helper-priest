@@ -37,7 +37,8 @@ mana the fight regenerated and how much mana you had before and after.
   different spell gets the bonus. Tanks pull fast, so this keeps the talent's "previous heal" in sight while you
   run to the next pack. It hides in the open world and during combat (the full HUD takes over).
 - **After combat** it shows a **combat report** on the right side of the screen (vertically centred, 24 px from
-  the edge, so it does not cover the need/greed loot roll frame). It stays ~1 minute (click to close sooner):
+  the edge, so it does not cover the need/greed loot roll frame). It stays ~1 minute (click to close sooner; either
+  way it fades out in 0.3 s):
   - the fight's **max streak** and **mana saved**, with `NEW RECORD!` badges, and the fight's **mana
     delta** next to them - green when the fight ended with more mana than it started with, red when it ended
     with less (`-13%` / `+4%`),

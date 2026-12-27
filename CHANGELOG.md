@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.6
+
+- The combat report now fades out in 0.3 s instead of 1 s, both when its minute is up and when you click it (the
+  fade-in is unchanged).
+
 ## 1.10.5
 
 - Numbers of 1,000 and up are shown shortened with a `k` (and `m` past a million), like the game's own UI:
