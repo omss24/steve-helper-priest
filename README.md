@@ -36,7 +36,9 @@ mana the fight regenerated and how much mana you had before and after.
   run to the next pack. It hides in the open world and during combat (the full HUD takes over).
 - **After combat** it shows a **combat report** on the right side of the screen (vertically centred, 24 px from
   the edge, so it does not cover the need/greed loot roll frame). It stays ~1 minute (click to close sooner):
-  - the fight's **max streak** and **mana saved**, with `NEW RECORD!` badges,
+  - the fight's **max streak** and **mana saved**, with `NEW RECORD!` badges, and the fight's **mana
+    delta** next to them - green when the fight ended with more mana than it started with, red when it ended
+    with less (`-13%` / `+4%`),
   - **mana % before combat** and **after combat**, with the difference in green when the fight gained mana and
     red when it spent it,
   - the **healing breakdown** from the game's built-in damage meter: the **HEALING DONE** line with the total
@@ -177,6 +179,12 @@ The **before** value is the mana % the addon last saw out of combat (refreshed e
 cast is sent), so it is the mana from before the pull cast was paid for. The **after** value is read when
 combat ends, and the difference is shown next to it: green `(+N%)` when mana went up, red `(-N%)` when it went
 down.
+
+The **MANA DELTA** column of the combat report shows that difference on its own (green when the fight gained
+mana, red when it spent it). When the client only gives secret mana the difference cannot be computed, so the
+column shows an estimate marked with `~`: Litany of Light refunds + the mana the fight regenerated − the mana
+spent on spells (spell costs are readable in combat through `C_Spell.GetSpellPowerCost`). Potions and other
+mana gains outside of regen are not in the estimate.
 
 **Secret mana.** WoW Forever hands addons the player's mana as a *secret value*: it may be formatted and shown,
 but never compared or used in arithmetic (that is a Lua error), so `UnitPower` cannot simply be subtracted.

@@ -22,6 +22,7 @@ local state = {
 	manaNow = nil, -- live mana percent while in combat
 	manaAfter = nil,
 	fightStartedAt = 0,
+	costs = 0, -- mana spent on spells this fight
 	manaBeforeText = nil, -- the same as text, when the client only gives a secret value
 	manaAfterText = nil,
 	preCombatMana = nil, -- last mana percent seen out of combat
@@ -66,6 +67,41 @@ local function ManaText()
 	return ns.Mana and ns.Mana.Text() or nil
 end
 
+-- What a spell costs in mana (plain numbers from the client, cached per spell).
+-- Used for the mana delta estimate when the client hides the mana itself.
+local spellCostCache = {}
+
+local function SpellManaCost(spellID)
+	if spellID == nil or ns.IsHidden(spellID) then
+		return 0
+	end
+	local cached = spellCostCache[spellID]
+	if cached ~= nil then
+		return cached
+	end
+	local cost = 0
+	local C_Spell = rawget(_G, "C_Spell")
+	local getter = (C_Spell and C_Spell.GetSpellPowerCost) or rawget(_G, "GetSpellPowerCost")
+	if getter then
+		local ok, costs = pcall(getter, spellID)
+		if ok and type(costs) == "table" then
+			for _, entry in ipairs(costs) do
+				if type(entry) == "table" and entry.type == 0 then -- Enum.PowerType.Mana
+					local needed = entry.requiredAuraID
+					if needed == nil or needed == 0 or entry.hasRequiredAura ~= false then
+						local value = entry.cost
+						if value ~= nil and not ns.IsHidden(value) then
+							cost = cost + (tonumber(value) or 0)
+						end
+					end
+				end
+			end
+		end
+	end
+	spellCostCache[spellID] = cost
+	return cost
+end
+
 -- Snapshot of the mana while out of combat, so the fight has the mana from
 -- before the pull cast was paid for.
 local function SnapshotPreCombatMana()
@@ -74,6 +110,7 @@ local function SnapshotPreCombatMana()
 end
 
 local function ResetCombatStats()
+	state.costs = 0
 	state.manaNow = nil
 	state.streak = 0
 	state.maxStreak = 0
@@ -243,6 +280,43 @@ local function RefreshIdleHud()
 	ns.UI.ShowIdleHud(state)
 end
 
+local function Round(n)
+	if n >= 0 then
+		return math.floor(n + 0.5)
+	end
+	return -math.floor(-n + 0.5)
+end
+
+-- The fight's mana change as the report shows it: exact when the client gives
+-- the mana as plain numbers, otherwise the change the addon can account for
+-- (Litany of Light refunds + regenerated mana - spell costs; potions and other
+-- mana gains are not in it).
+local function ManaDelta(mana, regen)
+	if mana and mana.before and mana.after then
+		return { diff = mana.after - mana.before, estimated = false }
+	end
+	local maxMana = UnitPowerMax("player", 0)
+	if maxMana == nil or ns.IsHidden(maxMana) then
+		return nil
+	end
+	maxMana = tonumber(maxMana) or 0
+	if maxMana <= 0 or not regen then
+		return nil
+	end
+	local refunds = state.manaSaved or 0
+	local regenMana = (regen.inner or 0) + (regen.outer or 0)
+	local spent = state.costs or 0
+	local net = refunds + regenMana - spent
+	return {
+		diff = Round(net / maxMana * 100),
+		estimated = true,
+		net = net,
+		refunds = refunds,
+		regen = regenMana,
+		spent = spent,
+	}
+end
+
 local function EndCombat()
 	if not state.inCombat then
 		return
@@ -315,6 +389,10 @@ local function EndCombat()
 	end
 
 	local regen = ns.Regen and ns.Regen.Stop() or nil
+
+	if data then
+		data.manaDelta = ManaDelta(data.mana, regen)
+	end
 
 	if ns.UI then
 		ns.UI.HideHud()
@@ -734,6 +812,7 @@ local function RunDemo()
 					casting = 0,
 				},
 				mana = { before = 100, after = 86, diff = -14 },
+				manaDelta = { diff = -14, estimated = false },
 			}, function()
 				-- once the combat report is gone, preview the dungeon report
 				if token ~= demoToken then
@@ -866,6 +945,7 @@ function handlers.PLAYER_LOGOUT()
 end
 
 local function onTalentChange()
+	spellCostCache = {} -- cost modifiers can change with the talents
 	-- not silent: learning or dropping Litany of Light says so once
 	ApplyGate(false)
 end
@@ -898,6 +978,9 @@ function handlers.UNIT_SPELLCAST_SUCCEEDED(unit, castGUID, spellID)
 	end
 	if ns.Regen then
 		ns.Regen.NoteCast(spellID)
+	end
+	if state.enabled and state.inCombat then
+		state.costs = (state.costs or 0) + SpellManaCost(spellID)
 	end
 	OnHealCast(spellID, sentTo)
 end

@@ -20,11 +20,13 @@
 <text x="360" y="18" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="13" fill="#a89e8a">After combat (report, all blocks)</text>
 <rect x="360" y="44" width="380" height="367" rx="3" fill="#0a0814" stroke="#b88c38" stroke-width="1.5"/>
 <text x="550" y="72" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="16" fill="#ffd133" text-anchor="middle">COMBAT REPORT</text>
-<text x="465" y="103" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="11" fill="#a89e8a" text-anchor="middle">MAX STREAK</text>
-<text x="465" y="134" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="30" fill="#ffffff" text-anchor="middle">7</text>
-<text x="635" y="103" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="11" fill="#a89e8a" text-anchor="middle">MANA SAVED</text>
-<text x="635" y="134" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="30" fill="#ffd133" text-anchor="middle">45</text>
-<text x="465" y="158" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#59ff73" text-anchor="middle">NEW RECORD!</text>
+<text x="432" y="103" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="11" fill="#a89e8a" text-anchor="middle">MAX STREAK</text>
+<text x="432" y="134" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="30" fill="#ffffff" text-anchor="middle">7</text>
+<text x="550" y="103" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="11" fill="#a89e8a" text-anchor="middle">MANA SAVED</text>
+<text x="550" y="134" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="30" fill="#ffd133" text-anchor="middle">45</text>
+<text x="668" y="103" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="11" fill="#a89e8a" text-anchor="middle">MANA DELTA</text>
+<text x="668" y="134" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="26" fill="#ff7366" text-anchor="middle">-13%</text>
+<text x="432" y="158" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#59ff73" text-anchor="middle">NEW RECORD!</text>
 <line x1="374" y1="163" x2="726" y2="163" stroke="#b88c38" stroke-opacity="0.45" stroke-width="1"/>
 <text x="376" y="181" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#a89e8a" text-anchor="start">Mana before combat</text>
 <text xml:space="preserve" x="724" y="181" font-family="'DejaVu Sans', Verdana, sans-serif" font-size="12" fill="#ffffff" text-anchor="end">100%</text>

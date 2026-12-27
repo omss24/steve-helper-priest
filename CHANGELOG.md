@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.10.3
+
+- Combat report: new **MANA DELTA** column next to MAX STREAK and MANA SAVED - green when the fight ended with
+  more mana than it started with, red when it ended with less. Exact from the before/after readings when the
+  client gives plain mana numbers (the demo included); with secret mana it is an estimate marked with `~`:
+  Litany of Light refunds + the mana the fight regenerated - the mana spent on spells (spell costs tracked
+  through `C_Spell.GetSpellPowerCost`; potions and other gains outside regen are not in it).
+- The three columns share the report header (streak left, mana saved middle, mana delta right); the delta
+  column hides with them when Litany of Light is not learned.
+
 ## 1.10.2
 
 - Fixed the dungeon report showing when you died: releasing your spirit puts the ghost at the graveyard

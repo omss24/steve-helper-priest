@@ -34,6 +34,7 @@ local idle, idleTitle, idleRank, idleLast, idleHint
 local summary, summaryTitle, sumNote
 local sumStreakLabel, sumStreakValue, sumStreakBadge
 local sumManaLabel, sumManaValue, sumManaBadge
+local sumDeltaLabel, sumDeltaValue
 local sumDivider
 local sumLines = {}
 local sumFooter, sumFooter2
@@ -600,34 +601,44 @@ local function buildSummary()
 	sumNote:Hide()
 
 	sumStreakLabel = newText(summary, 11, MUTED)
-	sumStreakLabel:SetPoint("TOP", -85, -48)
+	sumStreakLabel:SetPoint("TOP", -118, -48)
 	sumStreakLabel:SetJustifyH("CENTER")
 	sumStreakLabel:SetText("MAX STREAK")
 
 	sumStreakValue = newText(summary, 30, WHITE)
-	sumStreakValue:SetPoint("TOP", -85, -62)
+	sumStreakValue:SetPoint("TOP", -118, -62)
 	sumStreakValue:SetJustifyH("CENTER")
 	sumStreakValue:SetText("0")
 
 	sumStreakBadge = newText(summary, 12, GREEN)
-	sumStreakBadge:SetPoint("TOP", -85, -102)
+	sumStreakBadge:SetPoint("TOP", -118, -102)
 	sumStreakBadge:SetJustifyH("CENTER")
 	sumStreakBadge:SetText("")
 
 	sumManaLabel = newText(summary, 11, MUTED)
-	sumManaLabel:SetPoint("TOP", 85, -48)
+	sumManaLabel:SetPoint("TOP", 0, -48)
 	sumManaLabel:SetJustifyH("CENTER")
 	sumManaLabel:SetText("MANA SAVED")
 
 	sumManaValue = newText(summary, 30, GOLD)
-	sumManaValue:SetPoint("TOP", 85, -62)
+	sumManaValue:SetPoint("TOP", 0, -62)
 	sumManaValue:SetJustifyH("CENTER")
 	sumManaValue:SetText("0")
 
 	sumManaBadge = newText(summary, 12, GREEN)
-	sumManaBadge:SetPoint("TOP", 85, -102)
+	sumManaBadge:SetPoint("TOP", 0, -102)
 	sumManaBadge:SetJustifyH("CENTER")
 	sumManaBadge:SetText("")
+
+	sumDeltaLabel = newText(summary, 11, MUTED)
+	sumDeltaLabel:SetPoint("TOP", 118, -48)
+	sumDeltaLabel:SetJustifyH("CENTER")
+	sumDeltaLabel:SetText("MANA DELTA")
+
+	sumDeltaValue = newText(summary, 26, WHITE)
+	sumDeltaValue:SetPoint("TOP", 118, -62)
+	sumDeltaValue:SetJustifyH("CENTER")
+	sumDeltaValue:SetText("-")
 
 	sumFooter = newText(summary, 11, WHITE)
 	sumFooter:SetPoint("BOTTOM", 0, 32)
@@ -789,6 +800,26 @@ function UI.ShowSummary(data, onHidden)
 		sumManaValue:SetText(ns.FormatNumber(data.manaSaved or 0))
 		sumManaBadge:SetText(data.newMana and "NEW RECORD!" or "")
 
+		local delta = data.manaDelta
+		if delta then
+			local diff = delta.diff or 0
+			local text = diff > 0 and ("+%d%%"):format(diff) or ("%d%%"):format(diff)
+			if delta.estimated then
+				text = "~" .. text -- worked out from costs, regen and refunds
+			end
+			sumDeltaValue:SetText(text)
+			if diff > 0 then
+				setColor(sumDeltaValue, GREEN)
+			elseif diff < 0 then
+				setColor(sumDeltaValue, RED)
+			else
+				setColor(sumDeltaValue, WHITE)
+			end
+		else
+			sumDeltaValue:SetText("-")
+			setColor(sumDeltaValue, MUTED)
+		end
+
 		sumFooter:SetText(("Best: %d streak / %s mana"):format(data.bestStreak or 0, ns.FormatNumber(data.bestMana or 0)))
 		sumFooter2:SetText(("Lifetime saved: %s mana in %d fights"):format(
 			ns.FormatNumber(data.totalMana or 0), data.fights or 0))
@@ -800,6 +831,7 @@ function UI.ShowSummary(data, onHidden)
 	local columnWidgets = {
 		sumStreakLabel, sumStreakValue, sumStreakBadge,
 		sumManaLabel, sumManaValue, sumManaBadge,
+		sumDeltaLabel, sumDeltaValue,
 		sumFooter, sumFooter2,
 	}
 	for _, w in ipairs(columnWidgets) do
