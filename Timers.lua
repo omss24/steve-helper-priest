@@ -376,7 +376,9 @@ local function readAura(unit, name, filter)
 		return nil, "absent", false, nil, "gone"
 	end
 	if type(value) ~= "table" or ns.IsHidden(value) then
-		return nil, "unknown", true, nil, "secret"
+		-- a secret answer says nothing about the aura being there: in a fight
+		-- the client hands out a secret value for every query, absent or not
+		return nil, "unknown", nil, nil, "secret"
 	end
 	local expires
 	local okField = pcall(function()
@@ -435,6 +437,29 @@ end
 -- One effect against its real aura: the aura sets the timer when the client
 -- shows it, our own cast timer stands when the client hides it. Returns the
 -- state the aura reported ("present" / "absent" / "unknown").
+-- "Prayer of Mending is on this member now": whoever had it loses it, the
+-- charge count goes down on a jump, and a fresh 30 s starts when it moved (or
+-- when the old timer ran out - not on every refresh, so it counts down).
+local function mendingOn(name, now, chargesRead)
+	clearMendingExcept(name)
+	local holderChanged = mendingHolder ~= name
+	if mendingHolder and mendingHolder ~= name then
+		-- it jumped here: one of the 5 jumps is used up
+		mendingCharges = mendingCharges and math.max(mendingCharges - 1, 0) or nil
+	end
+	mendingHolder = name
+	mendingVacantSince = nil
+	if chargesRead then
+		mendingCharges = chargesRead -- the aura said how many are left
+	end
+	local member = memberFor(name)
+	member.mending.charges = mendingCharges
+	if holderChanged or member.mending.untilAt <= now then
+		member.mending.untilAt = now + mendingDuration
+	end
+	return member
+end
+
 local function syncEffect(effect, unit, now, auraName, filter, inside, rangeKnown)
 	local secs, state, exists, charges, why = readAura(unit, auraName, filter)
 	if state == "present" and secs then
@@ -557,26 +582,7 @@ local function syncMember(name, unit, now)
 	-- its length is not learned: a cached aura read made it come out too long
 	learnDuration(member.mending, now)
 	if mendingState == "present" or mendingExists == true then
-		-- it is on this member (and only this one): whoever had it lost it
-		clearMendingExcept(name)
-		local holderChanged = mendingHolder ~= name
-		if mendingHolder and mendingHolder ~= name then
-			-- it jumped here: one of the 5 jumps is used up
-			mendingCharges = mendingCharges and math.max(mendingCharges - 1, 0) or nil
-		end
-		mendingHolder = name
-		mendingVacantSince = nil
-		if mendingChargesRead then
-			mendingCharges = mendingChargesRead -- the aura said how many are left
-		end
-		member.mending.charges = mendingCharges
-		if mendingState ~= "present" then
-			-- no usable time either: 30 s again from the jump - but only on the
-			-- jump (a new holder) or when the old timer ran out, so it counts down
-			if holderChanged or member.mending.untilAt <= now then
-				member.mending.untilAt = now + mendingDuration
-			end
-		end
+		mendingOn(name, now, mendingChargesRead)
 	else
 		if mendingHolder == name and member.mending.untilAt <= now then
 			-- it left this member: keep who had it and the charge count for a
@@ -663,17 +669,80 @@ local function syncMember(name, unit, now)
 	end
 end
 
+-- The names of the auras in an UNIT_AURA update list, when the client lets us
+-- read them (in a fight they can be secret, then nothing is known).
+local function auraListNames(list)
+	local out = {}
+	pcall(function()
+		if type(list) ~= "table" or ns.IsHidden(list) then
+			return
+		end
+		for _, aura in ipairs(list) do
+			local name
+			local okName = pcall(function()
+				name = aura and aura.name
+			end)
+			if okName and type(name) == "string" and not ns.IsHidden(name) then
+				out[name] = true
+			end
+			local id
+			local okId = pcall(function()
+				id = aura and aura.spellId
+			end)
+			if okId and type(id) == "number" and not ns.IsHidden(id) then
+				local named = spellName(id)
+				if named then
+					out[named] = true
+				end
+			end
+		end
+	end)
+	return out
+end
+
+local function namesOf(set)
+	local parts = {}
+	for name in pairs(set) do
+		parts[#parts + 1] = name
+	end
+	table.sort(parts)
+	return table.concat(parts, ",")
+end
+
 -- The shield absorbed (or lost) damage / an aura changed: look at that member
--- at once instead of waiting for the next tick.
-function Timers.RefreshUnit(unit)
+-- at once instead of waiting for the next tick. updateInfo is the list of auras
+-- that changed, the one thing that can tell a Prayer of Mending jump in a fight
+-- where the auras themselves cannot be read.
+function Timers.RefreshUnit(unit, updateInfo)
 	if type(unit) ~= "string" or ns.IsHidden(unit) then
-		return
+		return false
 	end
 	local name = unitName(unit)
 	if not name then
-		return
+		return false
 	end
 	local now = GetTime()
+	if type(updateInfo) == "table" or updateInfo ~= nil then
+		local added = auraListNames(updateInfo and updateInfo.addedAuras)
+		local updated = auraListNames(updateInfo and updateInfo.updatedAuras)
+		local removed = auraListNames(updateInfo and updateInfo.removedAuras)
+		if next(added) or next(removed) or next(updated) then
+			Timers.Debug(("%s aura event: +[%s] ~[%s] -[%s]"):format(tostring(name), namesOf(added),
+				namesOf(updated), namesOf(removed)), true)
+		elseif updateInfo ~= nil then
+			Timers.Debug(("%s aura event without readable names"):format(tostring(name)))
+		end
+		if added[MENDING_NAME] or updated[MENDING_NAME] then
+			mendingOn(name, now) -- it is here now (it just jumped)
+		elseif removed[MENDING_NAME] then
+			local member = members[name]
+			if member and member.mending.untilAt > now then
+				member.mending.untilAt = 0
+				member.mending.exists = false
+				Timers.Debug(("mending left %s"):format(tostring(name)), true)
+			end
+		end
+	end
 	local member = members[name]
 	local hadMending = member ~= nil and member.mending.untilAt > now
 	syncMember(name, unit, now)

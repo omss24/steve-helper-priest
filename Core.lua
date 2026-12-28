@@ -1093,14 +1093,14 @@ RefreshManaNow = function()
 	end
 end
 
-function handlers.UNIT_AURA(unit)
+function handlers.UNIT_AURA(unit, updateInfo)
 	if not state.enabled or not ns.Timers then
 		return
 	end
 	if type(unit) == "string" and unit ~= "player" and not unit:match("^party") and not unit:match("^raid") then
 		return
 	end
-	ns.Timers.RefreshUnit(unit) -- just that member: no waiting for the next tick
+	ns.Timers.RefreshUnit(unit, updateInfo) -- just that member: no waiting for the next tick
 	if ns.UI and ns.UI.UpdateTimerPanel then
 		ns.UI.UpdateTimerPanel()
 	end

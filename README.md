@@ -259,10 +259,11 @@ Where the numbers come from:
   the highlight as soon as the absorb it reports is used up (`UNIT_ABSORB_AMOUNT_CHANGED`), instead of keeping it
   up for the rest of the 30 s cast timer. If the client will not report the absorb either, no highlight is guessed:
   the columns keep working off the cast timers.
-- **Boss fights / PvP**: Forever hands auras out as **secret values** there - the time and the charges cannot be
-  read, but the aura being there still can: Prayer of Mending keeps following its jumps (and counts the 5 jumps
-  off), and the shield highlight stays until the aura is really gone. Only when the client says nothing at all does
-  the panel fall back to your own cast timers.
+- **Boss fights / PvP**: Forever hands auras out as **secret values** there - every read comes back secret, aura or
+  not, so the addon cannot tell from the aura whether it is there. What it still gets is the **`UNIT_AURA` update
+  list** (the names of the auras that changed on that unit): a `Prayer of Mending` add moves the row to that member
+  (with its 30 s and the next charge count), a removal clears it. When the client hides those names too, the row
+  stays on whoever you cast it on and the panel falls back to your own cast timers.
   `/sph timers` prints the current rows, per member, and whether auras are readable right now.
 - The rows keep the party frame order the whole fight (a row that turns `READY` or loses its Renew keeps its place
   instead of jumping up), so the panel does not reshuffle while you heal.

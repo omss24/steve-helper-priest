@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.15.12
+
+- Fixed the Prayer of Mending row only moving to the new holder **after the fight**: in a fight the client returns a
+  secret value for **every** aura query (even for auras that are not there), so 1.15.8's "a non-nil answer means the
+  aura is on them" made every party member look like they carried it - the row sat on the last member synced and
+  only snapped to the real holder once the auras could be read again after combat.
+  - a secret answer no longer means "present" (it means nothing at all);
+  - the jump is now read from the **`UNIT_AURA` update list** (`addedAuras` / `removedAuras` / `updatedAuras`),
+    which carries the spell names even when the aura data itself is secret: a `Prayer of Mending` add moves the row
+    (and the 30 s, and the charge count), a removal clears it;
+  - when the client hides even those names, the row stays on the target you cast it on, as it did before.
+- `/sph debug` logs what each aura event carried (`Icy aura event: +[Prayer of Mending] ~[] -[]`, or "without
+  readable names"), so a log tells us at once whether the client hands those out in a fight.
+
 ## 1.15.11
 
 - Fixed the Prayer of Mending countdown reading a couple of seconds **too long**: its length was being "learned"
