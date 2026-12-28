@@ -293,8 +293,8 @@ end
 -- client shows it, otherwise the cast timer stands.
 local function syncMember(name, unit, now)
 	local entry = entries[name]
-	if entry then
-		entry.unit = unit
+	if entry and unit then
+		entry.unit = unit -- never forget a unit we already know
 	end
 	local inside, rangeKnown = inRange(unit)
 
@@ -421,11 +421,29 @@ function Shield.Refresh()
 	lastRefresh = now
 	local names, unitOf = groupNames()
 	if not demo then
-		for name in pairs(entries) do
-			if not unitOf[name] then
-				Shield.Debug(("dropped %s: not in the group (%s)"):format(
-					tostring(name), #names > 0 and table.concat(names, ",") or "no group readable"), true)
+		local grouped = ns.IsInParty()
+		if not grouped then
+			for name in pairs(entries) do
+				Shield.Debug(("dropped %s: not in a group any more"):format(tostring(name)), true)
 				entries[name] = nil
+			end
+		elseif #names >= 2 then
+			for name in pairs(entries) do
+				if not unitOf[name] then
+					Shield.Debug(("dropped %s: not in the group (%s)"):format(
+						tostring(name), table.concat(names, ",")), true)
+					entries[name] = nil
+				end
+			end
+		else
+			-- in a group but the client hands out no member names (it hides
+			-- group data in a fight): dropping them here would empty the panel
+			local kept = 0
+			for _ in pairs(entries) do
+				kept = kept + 1
+			end
+			if kept > 0 then
+				Shield.Debug(("kept %d entries: the group members could not be read"):format(kept))
 			end
 		end
 	end

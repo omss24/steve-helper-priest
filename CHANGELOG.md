@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.11.14
+
+- Fixed another way the Weakened Soul panel could empty itself in a fight: the once-a-second sync dropped every
+  tracked member whose name it could not find in the group, so if the client hides group data (`UnitName` or
+  `GetNumGroupMembers` coming back secret in combat) the panel lost all its rows. Now members are only dropped when
+  the group really ends or when the group is readable and the member is gone; a known unit token is also kept
+  instead of being wiped.
+- `/sph debug` says so when it keeps entries because the group members could not be read.
+
 ## 1.11.13
 
 - Reverted the "shield absorb %" feature (1.11.9): the rows show the timer / `READY` again with no blue percentage,

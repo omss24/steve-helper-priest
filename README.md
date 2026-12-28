@@ -209,6 +209,9 @@ Where the numbers come from:
   place instead of jumping up, so the panel does not reshuffle while you heal.
 - A member out of range reports no auras at all, which is not a dropped debuff: the panel checks the distance
   (`UnitInRange`) and keeps the cast timer going instead of flipping to `READY`.
+- Members are only dropped when the group really ends, or when the group reads fine and the member is not in it —
+  if the client hides group data in a fight (`UnitName` / `GetNumGroupMembers` coming back secret) the tracked
+  rows are kept instead of being emptied.
 - The click buttons live on `UIParent` (only anchored to the rows): a frame with a secure child cannot be shown or
   hidden in combat, so the panel itself never parents them.
 - If something does go wrong, the addon catches the error instead of breaking: it prints `error in <event>: ...`
