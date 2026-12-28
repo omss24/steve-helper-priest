@@ -530,9 +530,11 @@ end
 
 local SHIELD_ROW_STEP = 18
 local SHIELD_MAX_ROWS = 6
+local SHIELD_ROW_TOP = -28 -- y of the first row inside the panel
 local CLASS_ICONS = "Interface\\TargetingFrame\\UI-Classes-Circles"
 local shieldPanel, shieldTitle
 local shieldRows = {}
+local clickButtons = {} -- [unit] = invisible secure button that targets that unit
 
 -- Class of a unit ("PRIEST"), and its colour for the name.
 local function unitClass(unit)
@@ -641,6 +643,71 @@ placeShieldPanel = function()
 	shieldPanel:SetPoint("TOP", UIParent, "CENTER", x, y - HUD_H / 2 - 6)
 end
 
+-- A clickable area over a row that targets that member. It is a secure action
+-- button (unit attribute fixed at creation, out of combat), so the click also
+-- works inside a fight, where the game blocks plain targeting.
+local function clickButton(unit)
+	if not unit then
+		return nil
+	end
+	local button = clickButtons[unit]
+	if button then
+		return button
+	end
+	if rawget(_G, "InCombatLockdown") and InCombatLockdown() then
+		return nil -- attributes may only be written out of combat
+	end
+	local ok, frame = pcall(CreateFrame, "Button", nil, shieldPanel, "SecureActionButtonTemplate")
+	if not ok or not frame then
+		frame = CreateFrame("Button", nil, shieldPanel)
+		frame:EnableMouse(true)
+	end
+	frame:SetSize(HUD_W - 24, 16)
+	pcall(frame.RegisterForClicks, frame, "LeftButtonUp")
+	pcall(function()
+		frame:SetAttribute("type1", "target")
+		frame:SetAttribute("unit1", unit)
+	end)
+	frame:SetFrameLevel((shieldPanel:GetFrameLevel() or 1) + 5)
+	frame:SetScript("OnClick", function(self)
+		-- fallback for a client without the secure template
+		local fn = rawget(_G, "TargetUnit")
+		if fn then
+			pcall(fn, self.unit)
+		end
+	end)
+	frame:SetScript("OnEnter", function(self)
+		if GameTooltip and self.targetName then
+			GameTooltip:SetOwner(self, "ANCHOR_TOP")
+			GameTooltip:AddLine("Target " .. self.targetName)
+			GameTooltip:Show()
+		end
+	end)
+	frame:SetScript("OnLeave", function()
+		if GameTooltip then
+			GameTooltip:Hide()
+		end
+	end)
+	frame.unit = unit
+	frame:Hide()
+	clickButtons[unit] = frame
+	return frame
+end
+
+-- Puts a button over row i. A failed move (the game can refuse one in combat)
+-- keeps it hidden so a click can never land on the wrong member.
+local function placeClickButton(button, i)
+	local moved = pcall(function()
+		button:ClearAllPoints()
+		button:SetPoint("TOPLEFT", shieldPanel, "TOPLEFT", 12, SHIELD_ROW_TOP - (i - 1) * SHIELD_ROW_STEP)
+	end)
+	if not moved then
+		pcall(button.Hide, button)
+		return false
+	end
+	return pcall(button.Show, button)
+end
+
 -- Rows: "Tank 8s" while Weakened Soul is up, "Mage READY" in green once it
 -- dropped (so it is obvious who can be shielded again).
 function UI.UpdateShieldPanel()
@@ -653,6 +720,7 @@ function UI.UpdateShieldPanel()
 	placeShieldPanel()
 	local shown = math.min(#rows, SHIELD_MAX_ROWS)
 	local coords = rawget(_G, "CLASS_ICON_TCOORDS")
+	local placed = {}
 	for i = 1, SHIELD_MAX_ROWS do
 		local row, data = shieldRows[i], rows[i]
 		if data then
@@ -710,8 +778,20 @@ function UI.UpdateShieldPanel()
 				setColor(row.value, secs <= 3 and GOLD or WHITE)
 			end
 			row:Show()
+			local button = clickButton(data.unit)
+			if button then
+				button.targetName = data.name
+				if placeClickButton(button, i) then
+					placed[button] = true
+				end
+			end
 		else
 			row:Hide()
+		end
+	end
+	for _, button in pairs(clickButtons) do
+		if not placed[button] then
+			pcall(button.Hide, button)
 		end
 	end
 	shieldPanel:SetSize(HUD_W, 30 + shown * SHIELD_ROW_STEP + 6)
@@ -721,6 +801,9 @@ end
 function UI.HideShieldPanel()
 	if shieldPanel and shieldPanel:IsShown() then
 		shieldPanel:Hide()
+	end
+	for _, button in pairs(clickButtons) do
+		pcall(button.Hide, button)
 	end
 end
 

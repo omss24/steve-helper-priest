@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.11.8
+
+- Every Weakened Soul row is now **clickable to target that character**: an invisible secure target button sits over
+  each row (`SecureActionButtonTemplate`, `type1 = "target"`, `unit1 = <party/raid unit>`), so the click also works
+  inside a fight, where the game blocks plain addon targeting. The buttons are bound out of combat (attributes are
+  locked in combat); a unit first seen mid-fight gets its button as soon as combat ends, and a button the game
+  refuses to move is kept hidden so a click can never target the wrong member. Hovering a row shows
+  `Target <name>`.
+
 ## 1.11.7
 
 - Weakened Soul tracker rows now show the **party role** icon (tank / healer / damage) between the class icon and

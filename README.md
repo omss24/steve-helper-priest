@@ -184,6 +184,10 @@ highlighted (gold, turning orange in the last 3 s). After Weakened Soul drops th
 **blue** highlight while the Power Word: Shield absorb is still on that character (the buff outlasts the debuff);
 `READY` rows with no shield left are plain.
 
+**Click a row to target that character.** The click goes through a secure target button (one per group member,
+bound out of combat), so it also works inside a fight, where the game blocks addon targeting. Hovering a row shows
+`Target <name>`.
+
 Where the numbers come from:
 
 - **Your own casts**: the addon times every Power Word: Shield you cast (any rank, detected by spell name) from
