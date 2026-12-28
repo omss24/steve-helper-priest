@@ -96,7 +96,7 @@ Then `/reload` in game (or restart the client).
 | Command | Action |
 | --- | --- |
 | `/sph` | Status and records |
-| `/sph demo` | Preview the HUD and the combat report out of combat, then the dungeon report once the combat report goes away (does not touch records). Shows the talent version when you have Litany of Light, or the heals + mana version without it |
+| `/sph demo` | Preview the HUD and the combat report out of combat, then the dungeon report once the combat report goes away, with the between-pulls panel ("Last heal: ...", the way it looks between pulls in a dungeon) beside the reports (does not touch records). Shows the talent version when you have Litany of Light, or the heals + mana version without it |
 | `/sph meter` | Show the game's damage meter numbers for the current session (per-spell healing, surplus/overheal) |
 | `/sph regen` | Show your current mana regen rates (outside / inside the 5-second rule) |
 | `/sph timers` (or `/sph shield`, `/sph ws`) | Show the Renew / shield timers per party member, the aura state, the last cast and the full tracked state |
@@ -175,7 +175,8 @@ from the game's damage meter per fight, so a run without the meter simply shows 
 
 `/sph demo` previews it out of combat: the demo fight plays the HUD, then the combat report, and once that
 report goes away (click it, or after its minute) the dungeon report sample appears - without touching your
-records.
+records. While the reports are up the **between-pulls panel** is shown as it looks in a dungeon, with just the
+spell you cast last (`Last heal: Flash Heal`).
 
 ## Priest timers panel
 

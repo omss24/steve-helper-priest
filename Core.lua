@@ -891,6 +891,13 @@ local function RunDemo()
 				ns.UI.UpdateTimerPanel()
 			end
 			ns.UI.HideHud()
+			-- the between-pulls panel, as it looks in a dungeon while the reports
+			-- are up: just the spell you cast last
+			local function showDemoIdle()
+				if ns.UI.ShowIdleHud then
+					ns.UI.ShowIdleHud(demo)
+				end
+			end
 			ns.UI.ShowSummary({
 				-- without the talent the demo is the heals + mana preview:
 				-- no streak, no mana saved, no record columns in the report
@@ -922,9 +929,9 @@ local function RunDemo()
 					return
 				end
 				ns.UI.ShowRunReport(demoRun((demo.pct or 0) > 0))
-				RefreshIdleHud()
+				showDemoIdle()
 			end)
-			RefreshIdleHud()
+			showDemoIdle()
 			return
 		end
 		demo.spentCost = demo.spentCost + (cast[2] or 0)

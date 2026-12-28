@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.12.7
+
+- `/sph demo` now also shows the dungeon between-pulls panel while the combat report (and the dungeon report after
+  it) is on screen - the small panel that only names the spell you cast last - so the whole dungeon picture can be
+  previewed out of combat.
+
 ## 1.12.6
 
 - Removed the record line (`Record: N streak / N mana`) from the combat HUD - the records are still kept and shown
