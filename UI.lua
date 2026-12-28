@@ -401,8 +401,11 @@ local function setLastHeal(name)
 	end
 end
 
--- The "+N MANA" / "NO BONUS (...) line under the last heal.
+-- The "+N MANA" / "NO BONUS (...) line under the last heal. The reasons are
+-- short, and when a long spell name leaves no room for them the line drops a
+-- size and finally to a bare "NO BONUS", so the two lines never run together.
 local function setGainText(st)
+	gainText:SetFont(FONT, 12, "OUTLINE") -- a tight fit may have shrunk it last time
 	if (st.pct or 0) <= 0 then
 		gainText:SetText("")
 		return
@@ -410,15 +413,36 @@ local function setGainText(st)
 	if st.lastKind == "discount" then
 		gainText:SetText("+" .. ns.FormatNumber(st.lastGain or 0) .. " MANA")
 		setColor(gainText, GREEN)
+		return
 	elseif st.lastKind == "same" then
-		gainText:SetText("NO BONUS (same spell)")
+		gainText:SetText("NO BONUS (same)")
 		-- a cheap spell (Lesser Heal) repeating is no mistake: no red for it
 		setColor(gainText, st.lastCheap and BLUE or RED)
 	elseif st.lastKind == "first" then
-		gainText:SetText("NO BONUS (first heal)")
+		gainText:SetText("NO BONUS (first)")
 		setColor(gainText, MUTED)
 	else
 		gainText:SetText("")
+		return
+	end
+	if not (gainText.GetStringWidth and lastText.GetStringWidth) then
+		return
+	end
+	-- "Last heal: <name>" on the left, this line on the right, 10 px between them
+	local room = HUD_W - 40 - 12 - 10
+	local function used()
+		return (lastText:GetStringWidth() or 0) + (gainText:GetStringWidth() or 0)
+	end
+	if used() > room then
+		gainText:SetFont(FONT, 11, "OUTLINE")
+		if used() > room then
+			gainText:SetText("NO BONUS")
+			if used() > room then
+				-- a very long spell name: the spell icon says it anyway, so the
+				-- "Last heal: " words go instead of running into each other
+				lastText:SetText(st.lastHeal or "-")
+			end
+		end
 	end
 end
 

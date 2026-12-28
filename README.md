@@ -27,8 +27,10 @@ mana the fight regenerated and how much mana you had before and after.
     (`84%   MANA from 96%`, the colour then comes from the change the addon can account for) - see
     [Mana before / after](#mana-before--after),
   - the **last heal**, with the **spell's own icon** next to it (a little bigger than the timer column icons), and
-    whether it got the **mana discount** (`+N MANA`, or why not: `NO BONUS (first heal)` in
-    muted grey, `NO BONUS (same spell)` in red - or in blue when the repeated spell was a cheap one, Lesser Heal),
+    whether it got the **mana discount** (`+N MANA`, or why not: `NO BONUS (first)` in
+    muted grey, `NO BONUS (same)` in red - or in blue when the repeated spell was a cheap one, Lesser Heal). The
+    reason is short and drops a size, then to a bare `NO BONUS` (and in the worst case the `Last heal: ` words go),
+    rather than ever running into the spell name),
   - the **party timers table** (see [Priest timers](#priest-timers)), right under the last-heal line,
   - the **mana saved** this fight, with **`Heals cast: N`** next to it (the same label the HUD shows when Litany of
     Light is not learned) - how many heals you cast this fight, at the bottom of the window.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.15.17
+
+- The **`NO BONUS` reasons are shorter** so they stop running into the last-heal name: `NO BONUS (first heal)` is
+  now `NO BONUS (first)`, `NO BONUS (same spell)` is `NO BONUS (same)`.
+- The two lines now measure themselves (`GetStringWidth`): when a long spell name (Prayer of Healing, Prayer of
+  Mending) leaves no room, the reason drops to 11 pt, then to a bare `NO BONUS`, and for an absurdly long name the
+  `Last heal: ` words go instead. They never overlap.
+
 ## 1.15.16
 
 - The **`+N MANA` / `NO BONUS` line no longer freezes when a fight ends**: in the window that lingers after combat
