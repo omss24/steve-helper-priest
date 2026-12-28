@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.15.5
+
+- Back to **one holder** for Prayer of Mending: Forever's tooltip says *"This spell can only be placed on one target
+  at a time per caster"*, so 1.15.4's "several at once" was wrong. Seeing the aura on someone clears it from the
+  other rows again (and a second cast moves your one Prayer of Mending instead of adding another), while the fast
+  jump sync stays so a bounce shows on the right row at once.
+
 ## 1.15.4
 
 - Prayer of Mending is no longer assumed to be on one member at a time: the game only limits it **per target** (a

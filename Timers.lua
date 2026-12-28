@@ -406,6 +406,20 @@ local function memberFor(name, unit)
 	return member
 end
 
+-- Prayer of Mending: "This spell can only be placed on one target at a time per
+-- caster" - so whoever has it now is the only one who keeps it, and the moment
+-- the aura shows up somewhere else the old row drops it.
+local function clearMendingExcept(name)
+	for otherName, other in pairs(members) do
+		if otherName ~= name and other.mending.untilAt > 0 then
+			other.mending.untilAt = 0
+			other.mending.charges = nil
+			other.mending.exists = false
+			Timers.Debug(("mending jumped from %s to %s"):format(tostring(otherName), tostring(name)), true)
+		end
+	end
+end
+
 -- One effect against its real aura: the aura sets the timer when the client
 -- shows it, our own cast timer stands when the client hides it. Returns the
 -- state the aura reported ("present" / "absent" / "unknown").
@@ -480,6 +494,7 @@ function Timers.OnCast(spellID, targetName)
 		castName and "yes" or "no, used the target"), true)
 	local member = memberFor(name, unitOf[name])
 	if mending then
+		clearMendingExcept(name)
 		member.mending.untilAt = now + mendingDuration
 		member.mending.castAt = now
 		member.mending.fromCast = true
@@ -517,6 +532,9 @@ local function syncMember(name, unit, now)
 	local mendingLen = learnDuration(member.mending, now)
 	if mendingLen then
 		mendingDuration = mendingLen
+	end
+	if mendingState == "present" then
+		clearMendingExcept(name) -- it jumped here: it is not on the old holder any more
 	end
 
 	local shieldState = syncEffect(member.shield, unit, now, SHIELD_NAME, "HELPFUL", inside, rangeKnown)
