@@ -215,6 +215,8 @@ Where the numbers come from:
   place instead of jumping up, so the panel does not reshuffle while you heal.
 - A member out of range reports no auras at all, which is not a dropped debuff: the panel checks the distance
   (`UnitInRange`) and keeps the cast timer going instead of flipping to `READY`.
+- The click buttons live on `UIParent` (only anchored to the rows): a frame with a secure child cannot be shown or
+  hidden in combat, so the panel itself never parents them.
 - If something does go wrong, the addon catches the error instead of breaking: it prints `error in <event>: ...`
   once in chat and `/sph errors` lists it (the last one is kept in the saved variables as `lastError`).
 

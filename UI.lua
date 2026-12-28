@@ -657,25 +657,31 @@ local function clickButton(unit)
 	if rawget(_G, "InCombatLockdown") and InCombatLockdown() then
 		return nil -- attributes may only be written out of combat
 	end
-	local ok, frame = pcall(CreateFrame, "Button", nil, shieldPanel, "SecureActionButtonTemplate")
-	if not ok or not frame then
-		frame = CreateFrame("Button", nil, shieldPanel)
+	-- Parented to UIParent, never to the panel: a frame with a secure child
+	-- cannot be shown or hidden in combat, and the panel has to do both.
+	local secure, frame = pcall(CreateFrame, "Button", nil, UIParent, "SecureActionButtonTemplate")
+	secure = secure and frame ~= nil
+	if not secure then
+		frame = CreateFrame("Button", nil, UIParent)
 		frame:EnableMouse(true)
 	end
 	frame:SetSize(HUD_W - 24, 16)
 	pcall(frame.RegisterForClicks, frame, "LeftButtonUp")
-	pcall(function()
-		frame:SetAttribute("type1", "target")
-		frame:SetAttribute("unit1", unit)
-	end)
+	if secure then
+		-- the template's own OnClick does the targeting: it must not be replaced
+		pcall(function()
+			frame:SetAttribute("type1", "target")
+			frame:SetAttribute("unit1", unit)
+		end)
+	else
+		frame:SetScript("OnClick", function(self)
+			local fn = rawget(_G, "TargetUnit")
+			if fn then
+				pcall(fn, self.unit)
+			end
+		end)
+	end
 	frame:SetFrameLevel((shieldPanel:GetFrameLevel() or 1) + 5)
-	frame:SetScript("OnClick", function(self)
-		-- fallback for a client without the secure template
-		local fn = rawget(_G, "TargetUnit")
-		if fn then
-			pcall(fn, self.unit)
-		end
-	end)
 	frame:SetScript("OnEnter", function(self)
 		if GameTooltip and self.targetName then
 			GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -780,12 +786,18 @@ function UI.UpdateShieldPanel()
 				setColor(row.value, secs <= 3 and GOLD or WHITE)
 			end
 			row:Show()
-			local button = clickButton(data.unit)
-			if button then
-				button.targetName = data.name
-				if placeClickButton(button, i) then
-					placed[button] = true
+			-- the click target is a bonus: whatever happens to it, the row stays drawn
+			local okClick, err = pcall(function()
+				local button = clickButton(data.unit)
+				if button then
+					button.targetName = data.name
+					if placeClickButton(button, i) then
+						placed[button] = true
+					end
 				end
+			end)
+			if not okClick and ns.RecordError then
+				ns.RecordError("shield click", err)
 			end
 		else
 			row:Hide()
@@ -796,8 +808,13 @@ function UI.UpdateShieldPanel()
 			pcall(button.Hide, button)
 		end
 	end
-	shieldPanel:SetSize(HUD_W, 30 + shown * SHIELD_ROW_STEP + 6)
-	shieldPanel:Show()
+	local okPanel, err = pcall(function()
+		shieldPanel:SetSize(HUD_W, 30 + shown * SHIELD_ROW_STEP + 6)
+		shieldPanel:Show()
+	end)
+	if not okPanel and ns.RecordError then
+		ns.RecordError("shield panel", err)
+	end
 end
 
 function UI.HideShieldPanel()

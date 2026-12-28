@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.11.10
+
+- Fixed the Weakened Soul panel not showing after the last reload: the click buttons were created as **children of
+  the panel**, and the game refuses to show or hide a frame that has a secure (protected) child while in combat -
+  so the panel could not appear during a fight. The buttons now live on `UIParent` and are only anchored to the
+  panel's rows.
+- The secure button's own `OnClick` handler is no longer replaced (that disabled the secure targeting; the
+  `TargetUnit` fallback now exists only on the plain-button path).
+- Creating and placing a click button can no longer stop the panel from drawing: it runs in `pcall` and a failure
+  is recorded, so `/sph errors` shows `shield click: ...` instead of the panel vanishing.
+
 ## 1.11.9
 
 - Weakened Soul rows now show how much of the shield is left to **absorb**, in blue after the timer
