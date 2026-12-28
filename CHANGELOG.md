@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.15.10
+
+- The `Last heal:` line on the combat window now shows the **spell's own icon** (22 px, a touch bigger than the
+  16 px timer icons), and the text moved right to make room for it. The icon comes from
+  `C_Spell.GetSpellTexture` by spell name, then by the ranks from the spell table, so it works even when the client
+  only answers for spell IDs.
+
 ## 1.15.9
 
 - `/sph` now ends with the addon version (`Steve Priest Helper v1.15.9.`), so it is obvious which build is loaded

@@ -25,7 +25,7 @@ local REPORT_FADE_OUT = 0.3 -- quick fade once a report is dismissed or its time
 
 local hud, titleText, rankText
 local manaHolder, manaValue, manaLabel
-local lastText, gainText, savedText, castsText
+local lastText, lastIcon, gainText, savedText, castsText
 local floatLabel, floatGroup, manaGroup
 local hudFadeIn, hudFadeOut
 
@@ -206,8 +206,15 @@ function UI.Create()
 	manaLabel:SetPoint("LEFT", manaValue, "RIGHT", 6, -6)
 	manaLabel:SetText("MANA")
 
+	-- the icon of the spell you cast last, a touch bigger than the timer icons
+	lastIcon = hud:CreateTexture(nil, "ARTWORK")
+	lastIcon:SetSize(22, 22)
+	lastIcon:SetPoint("TOPLEFT", 12, -64)
+	lastIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+	lastIcon:Hide()
+
 	lastText = newText(hud, 12, WHITE)
-	lastText:SetPoint("TOPLEFT", 12, -68)
+	lastText:SetPoint("TOPLEFT", 40, -68)
 	lastText:SetText("Last heal: -")
 
 	gainText = newText(hud, 12, GREEN)
@@ -335,6 +342,65 @@ local function pulseMana()
 	manaGroup:Play()
 end
 
+-- The spell's own icon: by name first, then by the ranks from the spell table.
+local function spellTexture(identifier)
+	if identifier == nil then
+		return nil
+	end
+	local usable = function(tex)
+		return not ns.IsHidden(tex) and (type(tex) == "string" or type(tex) == "number") and tex ~= ""
+			and tex ~= 0
+	end
+	local C_Spell = rawget(_G, "C_Spell")
+	if C_Spell and C_Spell.GetSpellTexture then
+		local ok, tex = pcall(C_Spell.GetSpellTexture, identifier)
+		if ok and usable(tex) then
+			return tex
+		end
+	end
+	local fn = rawget(_G, "GetSpellTexture")
+	if fn then
+		local ok, tex = pcall(fn, identifier)
+		if ok and usable(tex) then
+			return tex
+		end
+	end
+end
+
+local function healIcon(name)
+	if not name then
+		return nil
+	end
+	local tex = spellTexture(name)
+	if tex then
+		return tex
+	end
+	if ns.HealRanks then
+		for _, id in ipairs(ns.HealRanks(name)) do
+			tex = spellTexture(id)
+			if tex then
+				return tex
+			end
+		end
+	end
+end
+
+local function setLastHeal(name)
+	if name then
+		lastText:SetText("Last heal: " .. name)
+		local tex = healIcon(name)
+		if tex then
+			lastIcon:SetTexture(tex)
+			lastIcon:Show()
+		else
+			lastIcon:Hide()
+		end
+	else
+		lastText:SetText("Last heal: -")
+		lastIcon:Hide()
+	end
+end
+
 function UI.UpdateHud(st)
 	st = st or ns.state
 	if not hud then
@@ -345,7 +411,7 @@ function UI.UpdateHud(st)
 		-- does not follow the player around), but the last-heal line still shows
 		-- what was cast since
 		if st.lastHeal then
-			lastText:SetText("Last heal: " .. st.lastHeal)
+			setLastHeal(st.lastHeal)
 		end
 		return
 	end
@@ -411,11 +477,7 @@ function UI.UpdateHud(st)
 		manaLabel:SetText("MANA")
 	end
 
-	if st.lastHeal then
-		lastText:SetText("Last heal: " .. st.lastHeal)
-	else
-		lastText:SetText("Last heal: -")
-	end
+	setLastHeal(st.lastHeal)
 
 	if not hasTalent then
 		gainText:SetText("")
