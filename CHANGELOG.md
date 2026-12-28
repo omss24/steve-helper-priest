@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.11.6
+
+- The highlight now stays on `READY` rows while the shield itself is still on that character: Power Word: Shield
+  (the absorb, ~30 s) outlasts Weakened Soul (15 s), so the tracker follows both - gold/orange while the debuff
+  is up, blue while only the shield is left, plain once both are gone.
+- The shield buff is read from the real aura when the client shows auras (a broken shield - all absorb used up -
+  clears the highlight at once) and timed from your cast (30 s) in boss fights / PvP; another priest's shield
+  gives a row too. `/sph demo` shows a blue `READY` row (Mage) next to the counting `Tank`.
+
 ## 1.11.5
 
 - Weakened Soul tracker highlights the row of every character that currently has the debuff: a gold bar behind

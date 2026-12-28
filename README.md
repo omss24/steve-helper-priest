@@ -60,7 +60,9 @@ mana the fight regenerated and how much mana you had before and after.
   member you shielded — their **portrait**, **class icon** and name in the class colour, with the seconds left on
   their Weakened Soul debuff (`Tank 8s`, gold in the last 3 s) and a green `READY` the moment the debuff drops.
   The row of anyone who currently **has** Weakened Soul is highlighted with a gold bar behind it (hotter orange in
-  the last 3 s), so it reads at a glance who is still on cooldown and who is free to shield. It follows the HUD when you drag it, lists up to 6 people,
+  the last 3 s), so it reads at a glance who is still on cooldown and who is free to shield. Once the debuff drops
+  the row says `READY` — and keeps a **blue** highlight while the shield itself (the absorb) is still on that
+  character, so you can see at a glance who is free to re-shield but still carrying your shield. It follows the HUD when you drag it, lists up to 6 people,
   and leaves a `READY` row up for 15 s before removing it.
 - **Large numbers are shortened** the way the game's own UI does: `980` stays `980`, then `1k`, `1.5k`,
   `12.8k`, `2.3m` — in the HUD, the combat and run reports, and the chat lines.
@@ -176,8 +178,9 @@ shielded again. The panel under the HUD shows who is on cooldown: every row carr
 (`SetPortraitTexture`), the **class icon** (`UI-Classes-Circles` + `CLASS_ICON_TCOORDS`) and the name in the
 **class colour**, then the timer — `Tank 8s` in white (gold in the last 3 seconds), or `Tank READY` in green once
 the debuff is gone (kept up for 15 s so you notice). While Weakened Soul is on a character their whole row is
-highlighted (gold, turning orange in the last 3 s); `READY` rows are plain — no bar — so the highlighted ones are
-exactly the people you cannot shield yet.
+highlighted (gold, turning orange in the last 3 s). After Weakened Soul drops the row turns `READY` and keeps a
+**blue** highlight while the Power Word: Shield absorb is still on that character (the buff outlasts the debuff);
+`READY` rows with no shield left are plain.
 
 Where the numbers come from:
 

@@ -836,7 +836,7 @@ local function RunDemo()
 	if ns.Shield then
 		ns.Shield.SetDemo({
 			{ name = "Tank", seconds = 8, class = "WARRIOR", unit = "player" },
-			{ name = "Mage", ready = true, class = "MAGE", unit = "player" },
+			{ name = "Mage", ready = true, shield = true, class = "MAGE", unit = "player" },
 		})
 		ns.UI.UpdateShieldPanel()
 	end

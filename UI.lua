@@ -651,7 +651,13 @@ function UI.UpdateShieldPanel()
 				row.portrait:Hide()
 			end
 			if data.ready then
-				row.bg:Hide()
+				-- still highlighted (blue) while the shield itself is on the character
+				if data.shield then
+					row.bg:SetColorTexture(BLUE[1], BLUE[2], BLUE[3], 0.20)
+					row.bg:Show()
+				else
+					row.bg:Hide()
+				end
 				row.value:SetText("READY")
 				setColor(row.value, GREEN)
 			else

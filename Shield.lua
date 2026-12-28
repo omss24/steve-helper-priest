@@ -14,14 +14,17 @@ local SHIELD_RANKS = {
 	[17] = true, [592] = true, [600] = true, [3747] = true, [6065] = true, [6066] = true,
 	[10898] = true, [10899] = true, [10900] = true, [10901] = true, [25217] = true, [25218] = true,
 }
+local SHIELD_BUFF_NAME = "Power Word: Shield" -- the absorb itself, longer than Weakened Soul
 local DEFAULT_SECONDS = 15
+local DEFAULT_SHIELD_SECONDS = 30
 local READY_SECONDS = 15 -- how long a freed member stays listed (green)
 local SETTLE = 1.5 -- a fresh cast is not called "dropped" before the aura can show up
 
 local REFRESH_INTERVAL = 0.5 -- UNIT_AURA fires a lot; the timers do not need it that often
 
-local entries = {} -- [name] = { name, castAt, untilAt, readyAt }
+local entries = {} -- [name] = { name, castAt, untilAt, readyAt, shieldUntil }
 local duration = DEFAULT_SECONDS
+local shieldDuration = DEFAULT_SHIELD_SECONDS
 local lastRefresh = 0
 local spellNames = {} -- [spellID] = name, or false when the client knows none
 local learned = {} -- spellIDs seen to put Weakened Soul on a target
@@ -161,9 +164,9 @@ local function inRange(unit)
 	return inside == true, true
 end
 
--- Weakened Soul on a unit: seconds left and "present", nil and "absent", or nil
--- and "unknown" when the client hides auras (boss fights, PvP).
-local function readWeakenedSoul(unit)
+-- An aura on a unit: seconds left and "present", nil and "absent", or nil and
+-- "unknown" when the client hides auras (boss fights, PvP).
+local function readAura(unit, name, filter)
 	local auras = rawget(_G, "C_UnitAuras")
 	local lookup = auras and auras.GetAuraDataBySpellName
 	if not lookup then
@@ -175,7 +178,7 @@ local function readWeakenedSoul(unit)
 			returned = select("#", ...)
 			value = ...
 		end
-		collect(lookup(unit, WS_NAME, "HARMFUL"))
+		collect(lookup(unit, name, filter))
 	end)
 	if not ok or (returned or 0) == 0 then
 		return nil, "unknown"
@@ -224,6 +227,9 @@ function Shield.OnCast(spellID, targetName)
 		castAt = now,
 		untilAt = now + duration,
 		fromCast = true,
+		-- the shield itself (the absorb) outlasts Weakened Soul
+		shieldUntil = now + shieldDuration,
+		shieldFromCast = true,
 	}
 	return true
 end
@@ -235,7 +241,46 @@ local function syncMember(name, unit, now)
 	if entry then
 		entry.unit = unit
 	end
-	local secs, state = readWeakenedSoul(unit)
+	local inside, rangeKnown = inRange(unit)
+
+	-- Power Word: Shield itself: it stays on the target after Weakened Soul is
+	-- gone, so the row keeps its highlight while the shield is still there
+	local shSecs, shState = readAura(unit, SHIELD_BUFF_NAME, "HELPFUL")
+	if shState == "present" and shSecs then
+		if not entry then
+			entry = {
+				name = name,
+				unit = unit,
+				castAt = now + shSecs - shieldDuration,
+				untilAt = now - 1,
+				shieldUntil = now + shSecs,
+			}
+			entries[name] = entry
+		end
+		entry.shieldUntil = now + shSecs
+		entry.shieldSeen = true
+		if entry.shieldFromCast and now - entry.castAt <= 2.5 then
+			entry.shieldFromCast = false
+			local total = entry.shieldUntil - entry.castAt
+			if total >= 5 and total <= 120 then
+				shieldDuration = total
+			end
+		end
+	elseif entry and entry.shieldUntil then
+		local absent = shState == "absent"
+		if absent then
+			if rangeKnown then
+				absent = inside
+			else
+				absent = entry.shieldSeen == true
+			end
+		end
+		if absent and now - entry.castAt >= SETTLE then
+			entry.shieldUntil = nil -- the shield broke: all its absorb was used up
+		end
+	end
+
+	local secs, state = readAura(unit, WS_NAME, "HARMFUL")
 	if state == "present" and secs then
 		if not entry then
 			local cast = lastCast
@@ -266,8 +311,7 @@ local function syncMember(name, unit, now)
 	elseif entry then
 		local absent = state == "absent"
 		if absent then
-			local inside, known = inRange(unit)
-			if known then
+			if rangeKnown then
 				-- a member out of range reports no auras at all
 				absent = inside
 			else
@@ -281,7 +325,12 @@ local function syncMember(name, unit, now)
 		if entry.untilAt <= now and not entry.readyAt then
 			entry.readyAt = entry.untilAt or now
 		end
-		if entry.readyAt and now - entry.readyAt >= READY_SECONDS then
+	end
+
+	if entry then
+		local shielded = entry.shieldUntil and entry.shieldUntil > now
+		-- the row lives while the debuff or the shield is on, then a short grace
+		if not shielded and entry.untilAt <= now and entry.readyAt and now - entry.readyAt >= READY_SECONDS then
 			entries[name] = nil
 		end
 	end
@@ -332,20 +381,24 @@ function Shield.Rows()
 		local now = GetTime()
 		for _, row in ipairs(demo) do
 			local left = row.ready and 0 or (row.seconds - (now - row.at))
+			local shielded = row.shield == true
 			if left > 0 then
-				rows[#rows + 1] = { name = row.name, seconds = left, unit = row.unit, class = row.class }
+				rows[#rows + 1] = { name = row.name, seconds = left, unit = row.unit, class = row.class,
+					shield = shielded }
 			else
-				rows[#rows + 1] = { name = row.name, ready = true, unit = row.unit, class = row.class }
+				rows[#rows + 1] = { name = row.name, ready = true, unit = row.unit, class = row.class,
+					shield = shielded }
 			end
 		end
 	else
 		local now = GetTime()
 		for name, entry in pairs(entries) do
 			local left = entry.untilAt - now
+			local shielded = (entry.shieldUntil or 0) > now
 			if left > 0 then
-				rows[#rows + 1] = { name = name, seconds = left, unit = entry.unit }
-			elseif entry.readyAt and now - entry.readyAt < READY_SECONDS then
-				rows[#rows + 1] = { name = name, ready = true, unit = entry.unit }
+				rows[#rows + 1] = { name = name, seconds = left, unit = entry.unit, shield = shielded }
+			elseif shielded or (entry.readyAt and now - entry.readyAt < READY_SECONDS) then
+				rows[#rows + 1] = { name = name, ready = true, unit = entry.unit, shield = shielded }
 			end
 		end
 	end
@@ -372,6 +425,7 @@ function Shield.SetDemo(list)
 			name = row.name,
 			seconds = row.seconds or 0,
 			ready = row.ready,
+			shield = row.shield,
 			unit = row.unit,
 			class = row.class,
 			at = now,
@@ -396,7 +450,7 @@ function Shield.Describe()
 	local names, unitOf = groupNames()
 	local auraOf, readable, hidden = {}, false, false
 	for _, name in ipairs(names) do
-		local _, state = readWeakenedSoul(unitOf[name])
+		local _, state = readAura(unitOf[name], WS_NAME, "HARMFUL")
 		auraOf[name] = state
 		if state == "unknown" then
 			hidden = true
