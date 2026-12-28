@@ -33,11 +33,37 @@ local demo -- rows for /sph demo, or nil
 local debugOn = false -- /sph debug: say what the tracker sees in chat
 local lastLogAt = 0
 local lastReport = {} -- [key] = time of the last one-shot report
+local RING_MAX = 150 -- lines kept in the saved variables (StevePriestHelperDB.shieldLog)
+
+-- Keeps the last lines in the saved variables (readable on disk after a
+-- /reload: WTF/Account/<account>/<realm>/<character>/SavedVariables/
+-- steve-priest-helper.lua, field shieldLog) so a bug report needs no copying.
+local function ringAdd(line)
+	local db = ns.db
+	if not db then
+		return
+	end
+	local log = db.shieldLog
+	if type(log) ~= "table" then
+		log = {}
+		db.shieldLog = log
+	end
+	log[#log + 1] = line
+	while #log > RING_MAX do
+		table.remove(log, 1)
+	end
+end
+
+local function stamp(msg)
+	local clock = date and date("%H:%M:%S") or ("+%.1fs"):format(GetTime())
+	return clock .. "  " .. tostring(msg)
+end
 
 -- Debug lines go to chat while /sph debug is on (a bug report is easier to read
 -- than a description of one).
 function Shield.SetDebug(on)
 	debugOn = on and true or false
+	ringAdd(stamp(debugOn and "--- debug on ---" or "--- debug off ---"))
 	return debugOn
 end
 
@@ -56,6 +82,8 @@ function Shield.Debug(msg, keep)
 		return
 	end
 	lastLogAt = now
+	local line = stamp(msg)
+	ringAdd(line)
 	if ns.Print then
 		ns.Print("|cff9c9488[shield]|r " .. tostring(msg))
 	end
@@ -69,6 +97,7 @@ function Shield.ReportOnce(key, msg)
 		return
 	end
 	lastReport[key] = now
+	ringAdd(stamp("REPORT " .. tostring(msg)))
 	if ns.Print then
 		ns.Print("|cffff7366[shield]|r " .. tostring(msg) .. "  (/sph debug on)")
 	end
@@ -557,6 +586,12 @@ function Shield.Snapshot()
 		#parts > 0 and " | " or "", table.concat(parts, "; "))
 end
 
+-- How many debug lines are waiting in the saved variables.
+function Shield.LogCount()
+	local db = ns.db
+	return db and type(db.shieldLog) == "table" and #db.shieldLog or 0
+end
+
 -- For /sph shield.
 function Shield.Describe()
 	local rows = Shield.Rows()
@@ -598,6 +633,6 @@ function Shield.Describe()
 			tostring(lastCast.spellID), lastCast.spell and (' "' .. lastCast.spell .. '"') or "",
 			tostring(lastCast.name or "?"), lastCast.shield and "shield" or "not a shield")
 	end
-	return ("Weakened Soul (%ds applied on a shield): %s - auras %s; %s\n%s"):format(
-		math.floor(duration + 0.5), listed, aura, cast, Shield.Snapshot())
+	return ("Weakened Soul (%ds applied on a shield): %s - auras %s; %s\n%s\ndebug log: %d lines saved"):format(
+		math.floor(duration + 0.5), listed, aura, cast, Shield.Snapshot(), Shield.LogCount())
 end

@@ -217,10 +217,13 @@ Where the numbers come from:
 - If something does go wrong, the addon catches the error instead of breaking: it prints `error in <event>: ...`
   once in chat and `/sph errors` lists it (the last one is kept in the saved variables as `lastError`).
 - **Debugging it**: `/sph debug` turns on a chat log of every panel refresh - the rows, every tracked member with
-  its unit, the aura states the client reports (`present` / `absent` / `unknown`), the timers left and the absorb
-  numbers. Casts, group drops, the READY grace running out and `HideAll` are logged too, and if the panel ever has
-  nothing to draw while members are still tracked it says so in red (`[shield] panel had no rows while tracking
-  ...`) without the toggle. `/sph shield` prints the same state as a single line.
+  its unit, the aura states the client reports (`present` / `absent` / `unknown`) and the timers left. Casts,
+  group drops, the READY grace running out and `HideAll` are logged too, and if the panel ever has nothing to draw
+  while members are still tracked it says so in red (`[shield] panel had no rows while tracking ...`) without the
+  toggle. The same lines (last 150, with a clock stamp) are kept in the saved variables as
+  `StevePriestHelperDB.shieldLog`, so after a `/reload` they can be read straight from
+  `WTF/Account/<account>/<realm>/<character>/SavedVariables/steve-priest-helper.lua` - nothing to copy by hand.
+  `/sph shield` prints the current state and how many log lines are saved.
 
 ## Mana regen and the 5-second rule
 

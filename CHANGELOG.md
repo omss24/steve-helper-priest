@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.11.15
+
+- The Weakened Soul debug log is now **saved** in the addon's saved variables (`StevePriestHelperDB.shieldLog`,
+  last 150 lines, each with a clock stamp): after `/sph debug`, reproducing the bug and a `/reload` (or logging out)
+  the lines are in `WTF/Account/<account>/<realm>/<character>/SavedVariables/steve-priest-helper.lua` - nothing to
+  copy out of chat. `/sph shield` shows how many lines are kept and `/sph debug` on says so too.
+
 ## 1.11.14
 
 - Fixed another way the Weakened Soul panel could empty itself in a fight: the once-a-second sync dropped every

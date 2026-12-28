@@ -1258,7 +1258,8 @@ SlashCmdList["STEVEPRIESTHELPER"] = function(msg)
 	elseif cmd == "debug" or cmd == "shieldlog" then
 		if ns.Shield then
 			local on = ns.Shield.SetDebug(not ns.Shield.DebugOn())
-			Print(on and "Shield debug on - every panel refresh is printed here. /sph debug again turns it off."
+			Print(on and ("Shield debug on - every panel refresh is printed here and saved ("
+				.. tostring(ns.Shield.LogCount()) .. " lines kept). /sph debug again turns it off.")
 				or "Shield debug off.")
 		end
 	elseif cmd == "diag" then
