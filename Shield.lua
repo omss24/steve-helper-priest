@@ -162,7 +162,9 @@ local function groupNames()
 	local inGroup = rawget(_G, "IsInGroup")
 	if inGroup then
 		local ok, grouped = pcall(inGroup)
-		if not ok or ns.IsHidden(grouped) or not grouped then
+		-- only a plain "no" ends it here; a secret answer just means the client
+		-- will not say (in a fight), so the unit tokens are probed below
+		if ok and not ns.IsHidden(grouped) and grouped == false then
 			return names, {}
 		end
 	end
@@ -181,14 +183,23 @@ local function groupNames()
 		end
 	end
 	local units = {}
-	if isRaid then
+	if isRaid and count > 0 then
 		for i = 1, count do
 			units[#units + 1] = "raid" .. i
 		end
-	else
+	elseif count > 0 then
 		units[#units + 1] = "player"
 		for i = 1, math.max(count - 1, 0) do
 			units[#units + 1] = "party" .. i
+		end
+	else
+		-- the group size is unreadable right now: try the party tokens anyway
+		units[#units + 1] = "player"
+		for i = 1, 4 do
+			units[#units + 1] = "party" .. i
+		end
+		for i = 1, 40 do
+			units[#units + 1] = "raid" .. i
 		end
 	end
 	local unitOf = {}
@@ -450,13 +461,18 @@ function Shield.Refresh()
 	lastRefresh = now
 	local names, unitOf = groupNames()
 	if not demo then
-		local grouped = ns.IsInParty()
-		if not grouped then
+		-- ns.PartyState(): true / false, or nil when the client hands IsInGroup
+		-- out as a secret value (it does in a fight) - then nothing is dropped
+		local grouped = nil
+		if ns.PartyState then
+			grouped = ns.PartyState()
+		end
+		if grouped == false then
 			for name in pairs(entries) do
 				Shield.Debug(("dropped %s: not in a group any more"):format(tostring(name)), true)
 				entries[name] = nil
 			end
-		elseif #names >= 2 then
+		elseif grouped and #names >= 2 then
 			for name in pairs(entries) do
 				if not unitOf[name] then
 					Shield.Debug(("dropped %s: not in the group (%s)"):format(

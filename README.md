@@ -209,9 +209,10 @@ Where the numbers come from:
   place instead of jumping up, so the panel does not reshuffle while you heal.
 - A member out of range reports no auras at all, which is not a dropped debuff: the panel checks the distance
   (`UnitInRange`) and keeps the cast timer going instead of flipping to `READY`.
-- Members are only dropped when the group really ends, or when the group reads fine and the member is not in it —
-  if the client hides group data in a fight (`UnitName` / `GetNumGroupMembers` coming back secret) the tracked
-  rows are kept instead of being emptied.
+- Members are only dropped when the group really ends (`IsInGroup` answering a plain false), or when the group
+  reads fine and the member is not in it — if the client hides group data in a fight (`IsInGroup`, `UnitName` or
+  `GetNumGroupMembers` coming back secret) the tracked rows are kept instead of being emptied, and the party / raid
+  unit tokens are probed so the portraits, class, role and click-to-target keep working.
 - The click buttons live on `UIParent` (only anchored to the rows): a frame with a secure child cannot be shown or
   hidden in combat, so the panel itself never parents them. Starting a fight no longer hides the windows either
   (only a running `/sph demo` is stopped), and the panel is redrawn as soon as combat begins.

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.11.17
+
+- Fixed the tracker sometimes dropping out after a fight ends and the next one starts: the client can hand
+  `IsInGroup` out as a **secret value** in a fight, which the addon read as "not in a group" - so the sync dropped
+  every tracked member (panel empty) and `ApplyGate` could switch the whole addon off. New `ns.PartyState()`
+  answers `true` / `false` / `nil` (unknown); the tracker only drops members on a plain `false` and `ApplyGate`
+  keeps its state when the client will not say. `/sph diag` prints `inParty=unknown` for that case.
+- When the group size cannot be read either, the tracker now probes the party / raid unit tokens so the portraits,
+  class icons, role icons and click-to-target keep working.
+
 ## 1.11.16
 
 - Fixed the Weakened Soul panel vanishing when a fight started: `PLAYER_REGEN_DISABLED` called `StopDemo()`, and

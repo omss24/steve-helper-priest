@@ -515,7 +515,15 @@ local function ApplyGate(silent)
 	-- way (/sph demo still previews it). The talent only adds the mana saving
 	-- (streak and mana saved); without it the last heal, the live mana change,
 	-- the healing breakdown and the regen are still tracked and shown.
-	local grouped = ns.IsInParty()
+	-- in a fight IsInGroup can come back secret: then we do not know, and
+	-- guessing "not in a party" would switch the addon off mid-fight
+	local grouped = nil
+	if ns.PartyState then
+		grouped = ns.PartyState() -- true / false, or nil when the client will not say
+	end
+	if grouped == nil then
+		return -- keep the state we had
+	end
 	local was = state.enabled
 	local wasGrouped = state.grouped
 	local wasPct = state.pct or 0
@@ -1215,10 +1223,11 @@ local function printDiag()
 		return tostring(v)
 	end
 	local okInst, inInstance, instanceType = pcall(IsInInstance)
+	local partyState = ns.PartyState and ns.PartyState()
 	Print(("diag: instance=%s type=%s inParty=%s combat=%s"):format(
 		okInst and show(inInstance) or "error",
 		okInst and show(instanceType) or "error",
-		tostring(ns.IsInParty()),
+		partyState == nil and "unknown" or tostring(partyState),
 		tostring(InCombatLockdown and InCombatLockdown())))
 
 	if ns.Mana then
