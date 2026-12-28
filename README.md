@@ -57,7 +57,7 @@ mana the fight regenerated and how much mana you had before and after.
   and over the run) when the client allows reading it and the mana start -> end readings. It stays ~1 minute
   and fades out in 0.3 s once its time is up or you click it, like the combat report.
 - **Priest timers panel**: a small panel right under the combat HUD that lists **every party member, yourself
-  included**, in **the same order as the game's own party frames** (party member 1, 2, 3, 4, you last) — never
+  included** with **yourself on top and then the game's own party frame order** (party member 1, 2, 3, 4) — never
   only the ones you happened to shield. Each row carries
   the character's **portrait**, **class icon**, **party role icon** (tank / healer / damage, as the game assigns it)
   and name in the class colour, then two columns:
@@ -181,9 +181,9 @@ records.
 
 Power Word: Shield leaves **Weakened Soul** on its target for 15 seconds — while it is up that target cannot be
 shielded again — and Renew runs for 15 seconds and can be refreshed any time. The panel under the HUD answers both
-questions for the whole group: **every party member is always listed** (you included), in the **same order as the
-game's own party frames** (`party1`, `party2`, ... and you at the bottom, in a raid `raid1`, `raid2`, ...), so the
-panel lines up with the frames you already read and never reshuffles while you heal.
+questions for the whole group: **every party member is always listed** (you included), **yourself first** and then
+the **same order as the game's own party frames** (`party1`, `party2`, ...; in a raid `raid1`, `raid2`, ... with you
+pulled to the top), so the panel lines up with the frames you already read and never reshuffles while you heal.
 
 The panel is **only visible in combat**, plus 30 s after a fight ends (then it hides itself, and a new fight brings it
 back); `/sph demo` bypasses that so you can preview it anywhere.

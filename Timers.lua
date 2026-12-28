@@ -520,21 +520,33 @@ local function makeRow(name, unit, member, now)
 	return row
 end
 
--- Where a unit sits in the game's own party / raid frames: party1 first, then
--- party2 and so on, and you last (the game does not list your own frame among
--- the party members either). Anything we cannot place goes to the end.
+local function isPlayerUnit(unit)
+	local fn = rawget(_G, "UnitIsUnit")
+	if not fn then
+		return unit == "player"
+	end
+	local ok, value = pcall(fn, unit, "player")
+	if not ok or ns.IsHidden(value) then
+		return unit == "player"
+	end
+	return value == true
+end
+
+-- Where a unit sits in the panel: you on top, then the game's own party / raid
+-- frame order (party1, party2, ... / raid1, raid2, ...). Anything we cannot
+-- place goes to the end.
 local function unitOrder(unit)
 	if type(unit) ~= "string" then
 		return math.huge
 	end
-	if unit == "player" then
-		return math.huge / 2
+	if isPlayerUnit(unit) then
+		return -1
 	end
 	local index = tonumber(unit:match("^party(%d+)$")) or tonumber(unit:match("^raid(%d+)$"))
 	return index or math.huge
 end
 
--- Rows for the panel: every group member (you included) in the same order as
+-- Rows for the panel: you first, then every group member in the same order as
 -- the game's party / raid frames, plus anyone still tracked when the client
 -- hides the group list.
 function Timers.Rows()

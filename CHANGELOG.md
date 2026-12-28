@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.3
+
+- Your own character is now the **top row** of the timers panel, with the rest of the party in the game's own party
+  frame order underneath (in a raid you are pulled out of `raid1..N` to the top, the others keep their raid order).
+
 ## 1.12.2
 
 - The priest timers panel now lists the party in the **same order as the game's own party frames** (party member 1,
