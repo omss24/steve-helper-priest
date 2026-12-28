@@ -190,7 +190,8 @@ from the game's damage meter per fight, so a run without the meter simply shows 
 `/sph demo` previews it out of combat: the demo fight plays the HUD, then the combat report, and once that
 report goes away (click it, or after its minute) the dungeon report sample appears - without touching your
 records. While the reports are up the **between-pulls panel** is shown as it looks in a dungeon, with just the
-spell you cast last (`Last heal: Flash Heal`).
+spell you cast last (`Last heal: Flash Heal`); it goes away again when the last report does (or as soon as you
+start a fight), whether or not you are in a party or a dungeon.
 
 ## Priest timers
 

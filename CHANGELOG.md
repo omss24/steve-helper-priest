@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.15.2
+
+- Fixed the `/sph demo` between-pulls panel ("Last heal: ...") staying on screen when the demo was run outside a
+  party or a dungeon: the run report now tells the demo when it has gone away, and the demo takes the panel down
+  with it (it also stops the 1 s ticker from replacing or hiding the demo's panel mid-demo).
+
 ## 1.15.1
 
 - A repeated **cheap** heal (Lesser Heal) no longer shows `NO BONUS (same spell)` in red - it is drawn in blue, the

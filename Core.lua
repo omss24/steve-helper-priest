@@ -317,9 +317,16 @@ end
 
 -- In a dungeon or raid the HUD is hidden between pulls, so a small panel at the
 -- HUD's spot keeps the last heal (the talent's "previous heal") in sight.
+-- /sph demo drives the between-pulls panel itself while it runs
+local demoToken = 0
+local demoRunning = false
+
 local function RefreshIdleHud()
 	if not ns.UI or not ns.UI.ShowIdleHud then
 		return
+	end
+	if demoRunning then
+		return -- the demo owns the between-pulls panel
 	end
 	-- the combat window (HUD + timers) stays 30 s after a fight: the between-pulls
 	-- panel waits until it is gone instead of sitting on top of it
@@ -844,10 +851,6 @@ for _, cast in ipairs(DEMO_CASTS) do
 end
 local DEMO_MANA_SPENT = 14 -- the demo fight spends 14% mana (100% -> 86%)
 
-local demoToken = 0
-
-local demoRunning = false
-
 -- Cancels a running demo. Only touches the windows when a demo was actually on
 -- screen: this runs on every combat start, and hiding everything there would
 -- take the Weakened Soul panel (and the HUD) away for no reason.
@@ -972,7 +975,16 @@ local function RunDemo()
 				if token ~= demoToken then
 					return
 				end
-				ns.UI.ShowRunReport(demoRun((demo.pct or 0) > 0))
+				ns.UI.ShowRunReport(demoRun((demo.pct or 0) > 0), function()
+					-- the demo is done: the between-pulls panel goes with the report
+					if token ~= demoToken then
+						return
+					end
+					demoRunning = false
+					if ns.UI.HideIdleHud then
+						ns.UI.HideIdleHud()
+					end
+				end)
 				showDemoIdle()
 			end)
 			showDemoIdle()

@@ -53,6 +53,7 @@ local runLines = {}
 local runFooter, runFooter2
 local runFadeIn, runFadeOut
 local runToken = 0
+local runOnHidden -- called once the report has gone away (demo chaining)
 
 local function setColor(fs, c)
 	fs:SetTextColor(c[1], c[2], c[3])
@@ -1476,6 +1477,11 @@ local function buildRunReport()
 	runFadeOut:SetScript("OnFinished", function()
 		runReport:Hide()
 		runReport:SetAlpha(1)
+		local onHidden = runOnHidden
+		runOnHidden = nil
+		if onHidden then
+			onHidden()
+		end
 	end)
 end
 
@@ -1543,7 +1549,7 @@ local function runReportLines(data)
 	return lines
 end
 
-function UI.ShowRunReport(data)
+function UI.ShowRunReport(data, onHidden)
 	if not data then
 		return
 	end
@@ -1551,6 +1557,7 @@ function UI.ShowRunReport(data)
 	UI.HideSummary(true)
 	runToken = runToken + 1
 	local token = runToken
+	runOnHidden = onHidden
 
 	runTitle:SetText(data.kind == "raid" and "RAID REPORT" or "DUNGEON REPORT")
 	runSubtitle:SetText(data.name or "")
@@ -1601,6 +1608,7 @@ function UI.HideRunReport(immediate)
 	runFadeIn:Stop()
 	runFadeOut:Stop()
 	if immediate then
+		runOnHidden = nil -- closed by force: no follow-up
 		runReport:Hide()
 		runReport:SetAlpha(1)
 	elseif runReport:IsShown() then
