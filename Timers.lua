@@ -387,6 +387,8 @@ local function readAura(unit, name, filter)
 	return left, "present", nil, auraCharges(value)
 end
 
+local shieldIsUp -- is the shield really on that member (see shieldIsUp below)
+
 local function newEffect()
 	-- exists: what the client last said about the aura itself - true (it is
 	-- there), false (it is gone) or nil (the client hides auras)
@@ -512,6 +514,8 @@ function Timers.OnCast(spellID, targetName)
 		member.shield.castAt = now
 		member.shield.fromCast = true
 		member.shield.exists = nil
+		member.shield.absorb = nil
+		member.shield.absorbSeen = nil
 		member.shield.optimisticAt = now -- it is certainly up right now
 	end
 	return true
@@ -568,6 +572,9 @@ local function syncMember(name, unit, now)
 	if wsLen then
 		wsDuration = wsLen
 	end
+	if shieldState == "present" then
+		member.shield.absorbSeen = nil -- the aura itself is the word on it now
+	end
 	if shieldState == "present" and wsState == "unknown" and member.ws.untilAt <= now then
 		-- the shield is up and the client hides Weakened Soul (a fight): keep a
 		-- timer of our own instead of showing READY while it is really blocked
@@ -580,20 +587,37 @@ local function syncMember(name, unit, now)
 	if shieldState ~= "present" and shieldState ~= "absent" then
 		if member.shield.untilAt > now then
 			local total = absorbLeft(unit)
+			if total and total > 0 then
+				member.shield.absorbSeen = true -- the client does report absorb here
+			end
 			member.shield.absorb = total
-			if total == 0 then
+			if total == 0 and member.shield.absorbSeen then
+				-- it was reporting absorb for this shield and now reports none:
+				-- the shield ate its last damage
 				member.shield.untilAt = 0
 				member.shield.exists = false
 				member.shield.optimisticAt = nil
+				member.shield.absorbSeen = nil
 				Timers.Debug(("%s: shield used up (absorb 0) - cleared"):format(tostring(name)), true)
 			end
 		else
 			member.shield.absorb = nil
+			member.shield.absorbSeen = nil
 		end
 	end
-	Timers.Debug(("%s: renew %s, shield %s, ws %s, mending %s (%s charges)"):format(tostring(name),
-		tostring(renewState), tostring(shieldState), tostring(wsState), tostring(mendingState),
-		tostring(member.mending.charges)))
+	local line = ("%s: renew %s, shield %s, ws %s, mending %s (%s charges) up=%s absorb=%s/%s"):format(
+		tostring(name), tostring(renewState), tostring(shieldState), tostring(wsState), tostring(mendingState),
+		tostring(member.mending.charges), tostring(shieldIsUp(member, now)),
+		tostring(member.shield.absorb), tostring(member.shield.absorbSeen))
+	local sig = table.concat({ tostring(renewState), tostring(shieldState), tostring(wsState),
+		tostring(mendingState), tostring(member.mending.charges), tostring(member.shield.exists),
+		tostring(shieldIsUp(member, now)) }, "|")
+	if member.lastSig ~= sig then
+		member.lastSig = sig
+		Timers.Debug(line, true) -- a change: always written down
+	else
+		Timers.Debug(line)
+	end
 end
 
 -- The shield absorbed (or lost) damage / an aura changed: look at that member
@@ -610,6 +634,8 @@ function Timers.RefreshUnit(unit)
 	local member = members[name]
 	local hadMending = member ~= nil and member.mending.untilAt > now
 	syncMember(name, unit, now)
+	Timers.Debug(("aura %s (%s): mending %s -> %+.1fs"):format(tostring(unit), tostring(name),
+		hadMending and "yes" or "no", (members[name] and members[name].mending.untilAt or 0) - now), true)
 	if not hadMending then
 		return
 	end
@@ -698,7 +724,7 @@ end
 -- for that, so the addon only says yes when the client actually shows the aura
 -- (or, while the client hides auras, when it still reports absorb on them).
 -- A shield eaten by damage is gone at once, even if Weakened Soul runs on.
-local function shieldIsUp(member, now)
+shieldIsUp = function(member, now)
 	if member.shield.untilAt <= now then
 		return false
 	end
@@ -711,7 +737,14 @@ local function shieldIsUp(member, now)
 	if member.shield.optimisticAt and now - member.shield.optimisticAt <= 2 then
 		return true -- just cast: it cannot be gone already
 	end
-	return (member.shield.absorb or 0) > 0
+	if member.shield.absorbSeen then
+		-- the client has been reporting absorb for this shield: trust it
+		return (member.shield.absorb or 0) > 0
+	end
+	-- no word from the client either way (the aura is hidden and the absorb is
+	-- not reported): hold the cast timer rather than drop the highlight off a
+	-- shield that is still on them
+	return true
 end
 
 local function makeRow(name, unit, member, now)

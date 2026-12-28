@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.15.7
+
+- Fixed the shield highlight vanishing a few seconds after the cast while the shield was still up: the absorb the
+  client reports was being trusted even when it reports **nothing** (always 0). Now a 0 only means "the shield was
+  used up" when the client had reported a positive absorb for that shield before; with no word from the client
+  (auras hidden and no absorb figure) the cast timer holds the highlight instead.
+- More `/sph debug` detail for the Prayer of Mending jumps: every `UNIT_AURA` now logs whether the unit carried it and
+  what the timer is after the sync (`aura party2 (Jrizzie): mending yes -> +24.0s`), and every change of a member's
+  state (renew / shield / ws / mending + highlight + absorb) is written down instead of being throttled.
+
 ## 1.15.6
 
 - Fixed Prayer of Mending not following the jump when the client reports the aura **without a usable expiry**
