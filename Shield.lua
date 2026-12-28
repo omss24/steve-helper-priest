@@ -384,10 +384,10 @@ function Shield.Rows()
 			local shielded = row.shield == true
 			if left > 0 then
 				rows[#rows + 1] = { name = row.name, seconds = left, unit = row.unit, class = row.class,
-					shield = shielded }
+					role = row.role, shield = shielded }
 			else
 				rows[#rows + 1] = { name = row.name, ready = true, unit = row.unit, class = row.class,
-					shield = shielded }
+					role = row.role, shield = shielded }
 			end
 		end
 	else
@@ -428,6 +428,7 @@ function Shield.SetDemo(list)
 			shield = row.shield,
 			unit = row.unit,
 			class = row.class,
+			role = row.role,
 			at = now,
 		}
 	end

@@ -57,7 +57,8 @@ mana the fight regenerated and how much mana you had before and after.
   and over the run) when the client allows reading it and the mana start -> end readings. It stays ~1 minute
   and fades out in 0.3 s once its time is up or you click it, like the combat report.
 - **Weakened Soul tracker** for Power Word: Shield: a small panel right under the combat HUD lists every party
-  member you shielded — their **portrait**, **class icon** and name in the class colour, with the seconds left on
+  member you shielded — their **portrait**, **class icon**, **party role icon** (tank / healer / damage, as the game
+  assigns it) and name in the class colour, with the seconds left on
   their Weakened Soul debuff (`Tank 8s`, gold in the last 3 s) and a green `READY` the moment the debuff drops.
   The row of anyone who currently **has** Weakened Soul is highlighted with a gold bar behind it (hotter orange in
   the last 3 s), so it reads at a glance who is still on cooldown and who is free to shield. Once the debuff drops
@@ -175,8 +176,9 @@ records.
 
 Power Word: Shield leaves **Weakened Soul** on its target for 15 seconds — while it is up that target cannot be
 shielded again. The panel under the HUD shows who is on cooldown: every row carries the character's **portrait**
-(`SetPortraitTexture`), the **class icon** (`UI-Classes-Circles` + `CLASS_ICON_TCOORDS`) and the name in the
-**class colour**, then the timer — `Tank 8s` in white (gold in the last 3 seconds), or `Tank READY` in green once
+(`SetPortraitTexture`), the **class icon** (`UI-Classes-Circles` + `CLASS_ICON_TCOORDS`), the **role icon**
+(`UnitGroupRolesAssigned` -> the `groupfinder-icon-role-large-tank/heal/dps` atlas; no icon when the game has no
+role assigned) and the name in the **class colour**, then the timer — `Tank 8s` in white (gold in the last 3 seconds), or `Tank READY` in green once
 the debuff is gone (kept up for 15 s so you notice). While Weakened Soul is on a character their whole row is
 highlighted (gold, turning orange in the last 3 s). After Weakened Soul drops the row turns `READY` and keeps a
 **blue** highlight while the Power Word: Shield absorb is still on that character (the buff outlasts the debuff);

@@ -545,6 +545,26 @@ local function unitClass(unit)
 	end
 end
 
+-- The role the game assigned to a unit (dungeon finder / role check):
+-- "groupfinder-icon-role-large-*" atlas names, nil when there is no role.
+local ROLE_ICONS = {
+	TANK = "groupfinder-icon-role-large-tank",
+	HEALER = "groupfinder-icon-role-large-heal",
+	DAMAGER = "groupfinder-icon-role-large-dps",
+}
+
+local function unitRole(unit)
+	local fn = rawget(_G, "UnitGroupRolesAssigned")
+	if not fn or not unit then
+		return nil
+	end
+	local ok, role = pcall(fn, unit)
+	if not ok or ns.IsHidden(role) or type(role) ~= "string" then
+		return nil
+	end
+	return ROLE_ICONS[role]
+end
+
 local function classColor(classFile)
 	local colors = classFile and (rawget(_G, "CUSTOM_CLASS_COLORS") or rawget(_G, "RAID_CLASS_COLORS"))
 	local c = colors and colors[classFile]
@@ -593,8 +613,14 @@ local function buildShieldPanel()
 		row.classIcon:SetTexture(CLASS_ICONS)
 		row.classIcon:Hide()
 
+		-- the role the game gave them (tank / healer / damage)
+		row.roleIcon = row:CreateTexture(nil, "ARTWORK")
+		row.roleIcon:SetSize(12, 12)
+		row.roleIcon:SetPoint("LEFT", 37, 0)
+		row.roleIcon:Hide()
+
 		row.label = newText(row, 12, WHITE)
-		row.label:SetPoint("LEFT", 40, 0)
+		row.label:SetPoint("LEFT", 53, 0)
 		row.value = newText(row, 12, WHITE)
 		row.value:SetPoint("RIGHT", 0, 0)
 		row.value:SetJustifyH("RIGHT")
@@ -639,6 +665,17 @@ function UI.UpdateShieldPanel()
 				row.classIcon:Show()
 			else
 				row.classIcon:Hide()
+			end
+			local role = (data.role and ROLE_ICONS[data.role]) or unitRole(data.unit)
+			if role and row.roleIcon.SetAtlas then
+				if row.roleAtlas ~= role then
+					row.roleAtlas = role
+					row.roleIcon:SetAtlas(role, false)
+				end
+				row.roleIcon:Show()
+			else
+				row.roleAtlas = nil
+				row.roleIcon:Hide()
 			end
 			if data.unit and rawget(_G, "SetPortraitTexture") then
 				if row.portraitUnit ~= data.unit then

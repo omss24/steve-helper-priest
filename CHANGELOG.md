@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.7
+
+- Weakened Soul tracker rows now show the **party role** icon (tank / healer / damage) between the class icon and
+  the name, straight from `UnitGroupRolesAssigned` and the game's `groupfinder-icon-role-large-*` atlases; nothing
+  is drawn when the game has no role assigned, and the icon follows a role change.
+
 ## 1.11.6
 
 - The highlight now stays on `READY` rows while the shield itself is still on that character: Power Word: Shield
