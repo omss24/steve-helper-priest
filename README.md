@@ -59,7 +59,8 @@ mana the fight regenerated and how much mana you had before and after.
   included** with **yourself on top and then the game's own party frame order** (party member 1, 2, 3, 4) — never
   only the ones you happened to shield. Each row carries
   the character's **portrait**, **class icon**, **party role icon** (tank / healer / damage, as the game assigns it)
-  and name in the class colour, then two columns:
+  and name in the class colour, then the columns (each headed by the spell's own icon: Renew, Prayer of Mending,
+  Power Word: Shield):
   - `RENEW` — seconds left on your Renew on that character (`12s` in green, gold in the last 3 s), or `-` when they
     do not have it.
   - `MENDING` — Prayer of Mending: how many **charges** are left and how long it still has (`3x 18s` in blue, gold
@@ -193,7 +194,9 @@ back); `/sph demo` bypasses that so you can preview it anywhere.
 
 Every row carries the character's **portrait** (`SetPortraitTexture`), the **class icon** (`UI-Classes-Circles` +
 `CLASS_ICON_TCOORDS`), the **role icon** (`UnitGroupRolesAssigned` -> the `groupfinder-icon-role-large-tank/heal/dps`
-atlas; no icon when the game has no role assigned) and the name in the **class colour**, then the two columns:
+atlas; no icon when the game has no role assigned) and the name in the **class colour**, then the columns, headed
+by the spell icon (`Spell_Holy_Renew`, `Spell_Holy_PrayerOfMendingtga`, `Spell_Holy_PowerWordShield`, or whatever
+texture the client hands over for the spell):
 
 - `RENEW` — `12s` in green (gold in the last 3 seconds) while your Renew is on them, or `-`.
 - `MENDING` — `3x 18s` in blue while your Prayer of Mending is on them (`3` charges left, `18s` until it fades),

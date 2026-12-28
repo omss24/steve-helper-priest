@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.13.1
+
+- The timers panel column headers are now the **spell icons** (Renew, Prayer of Mending, Power Word: Shield)
+  instead of the `RENEW` / `MENDING` / `SHIELD` text. The icon comes from `C_Spell.GetSpellTexture` when the client
+  can give it, otherwise the known icon file.
+
 ## 1.13.0
 
 - New **MENDING** column on the priest timers panel for **Prayer of Mending**: the charges left and the seconds

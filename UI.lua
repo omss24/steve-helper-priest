@@ -571,6 +571,39 @@ local function classColor(classFile)
 	return WHITE
 end
 
+local TIMER_HEADER_SIZE = 16
+local TIMER_HEADER_Y = -7
+local RENEW_ICON_FILE = "Interface\\Icons\\Spell_Holy_Renew"
+local MENDING_ICON_FILE = "Interface\\Icons\\Spell_Holy_PrayerOfMendingtga"
+local SHIELD_ICON_FILE = "Interface\\Icons\\Spell_Holy_PowerWordShield"
+local RENEW_ICON_SPELL, MENDING_ICON_SPELL, SHIELD_ICON_SPELL = 139, 33076, 17
+
+-- The spell's icon when the client can hand it over, the known file otherwise.
+local function spellIcon(spellID, fallback)
+	local C_Spell = rawget(_G, "C_Spell")
+	if C_Spell and C_Spell.GetSpellTexture then
+		local ok, tex = pcall(C_Spell.GetSpellTexture, spellID)
+		if ok and not ns.IsHidden(tex) and (type(tex) == "string" or type(tex) == "number") and tex ~= "" then
+			return tex
+		end
+	end
+	local fn = rawget(_G, "GetSpellTexture")
+	if fn then
+		local ok, tex = pcall(fn, spellID)
+		if ok and not ns.IsHidden(tex) and (type(tex) == "string" or type(tex) == "number") and tex ~= "" then
+			return tex
+		end
+	end
+	return fallback
+end
+
+local function newHeaderIcon(parent, spellID, fallback)
+	local tex = parent:CreateTexture(nil, "ARTWORK")
+	tex:SetSize(TIMER_HEADER_SIZE, TIMER_HEADER_SIZE)
+	tex:SetTexture(spellIcon(spellID, fallback))
+	return tex
+end
+
 local function buildTimerPanel()
 	if timerPanel then
 		return
@@ -584,22 +617,16 @@ local function buildTimerPanel()
 	timerTitle:SetPoint("TOPLEFT", 12, -9)
 	timerTitle:SetText("PRIEST TIMERS")
 
-	-- column headers over the two value columns
-	shieldHeader = newText(timerPanel, 10, MUTED)
-	shieldHeader:SetPoint("TOPRIGHT", -12, -10)
-	shieldHeader:SetJustifyH("RIGHT")
-	shieldHeader:SetText("SHIELD")
+	-- column headers: the spell's own icon over each value column
+	shieldHeader = newHeaderIcon(timerPanel, SHIELD_ICON_SPELL, SHIELD_ICON_FILE)
+	shieldHeader:SetPoint("TOPRIGHT", -12, TIMER_HEADER_Y)
 
-	renewHeader = newText(timerPanel, 10, MUTED)
-	renewHeader:SetPoint("TOPRIGHT", -12 + TIMER_RENEW_OFFSET, -10)
-	renewHeader:SetJustifyH("RIGHT")
-	renewHeader:SetText("RENEW")
+	renewHeader = newHeaderIcon(timerPanel, RENEW_ICON_SPELL, RENEW_ICON_FILE)
+	renewHeader:SetPoint("TOPRIGHT", -12 + TIMER_RENEW_OFFSET, TIMER_HEADER_Y)
 
 	-- Prayer of Mending sits between Renew and Shield, charges and time left
-	mendingHeader = newText(timerPanel, 10, MUTED)
-	mendingHeader:SetPoint("TOPRIGHT", -12 + TIMER_MENDING_OFFSET, -10)
-	mendingHeader:SetJustifyH("RIGHT")
-	mendingHeader:SetText("MENDING")
+	mendingHeader = newHeaderIcon(timerPanel, MENDING_ICON_SPELL, MENDING_ICON_FILE)
+	mendingHeader:SetPoint("TOPRIGHT", -12 + TIMER_MENDING_OFFSET, TIMER_HEADER_Y)
 	mendingHeader:Hide()
 
 	for i = 1, TIMER_MAX_ROWS do
@@ -789,7 +816,7 @@ local function placeTimerColumns(wide)
 	timerColumnsWide = wide
 	local renewOffset = wide and TIMER_RENEW_OFFSET_3 or TIMER_RENEW_OFFSET
 	renewHeader:ClearAllPoints()
-	renewHeader:SetPoint("TOPRIGHT", -12 + renewOffset, -10)
+	renewHeader:SetPoint("TOPRIGHT", -12 + renewOffset, TIMER_HEADER_Y)
 	mendingHeader:SetShown(wide)
 	for _, row in ipairs(timerRows) do
 		row.renew:ClearAllPoints()
