@@ -236,7 +236,8 @@ Where the numbers come from:
   `GetNumGroupMembers` coming back secret) the list is kept instead of being emptied, and the party / raid unit
   tokens are probed so the portraits, class, role and click-to-target keep working.
 - Outside a group the addon switches itself off (that is what `/sph demo` is for), and in a raid the panel shows the
-  first 10 members in raid order.
+  first 10 members in raid order. `/sph demo` draws the whole panel the way the live one looks, **your own row on
+  top** (your real name, class colour, role and portrait), then a sample shield and renew row to show the columns.
 - The click buttons live on `UIParent` (only anchored to the rows): a frame with a secure child cannot be shown or
   hidden in combat, so the panel itself never parents them. Starting a fight no longer hides the windows either
   (only a running `/sph demo` is stopped), and the panel is redrawn as soon as combat begins.

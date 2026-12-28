@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.5
+
+- `/sph demo` now shows your own row on the priest timers panel exactly like the live panel draws it - your real
+  name, class colour, role icon and portrait - with the sample shield and renew rows under it.
+
 ## 1.12.4
 
 - Fixed the row staying highlighted after the shield was **used up by damage**. The bar now means "my shield is

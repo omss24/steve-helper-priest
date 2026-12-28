@@ -859,9 +859,20 @@ local function RunDemo()
 	ns.UI.ShowHud()
 	ns.UI.UpdateHud(demo)
 	if ns.Timers then
+		-- You on top, exactly as the live panel draws your own row (real name,
+		-- class colour, role and portrait), then two made-up members.
+		local selfName = "You"
+		local nameOf = rawget(_G, "UnitName")
+		if nameOf then
+			local ok, value = pcall(nameOf, "player")
+			if ok and type(value) == "string" and not ns.IsHidden(value) then
+				selfName = value
+			end
+		end
 		ns.Timers.SetDemo({
+			{ name = selfName, unit = "player" },
 			{ name = "Tank", renew = 12, shield = 8, shieldUp = true, class = "WARRIOR", unit = "player", role = "TANK" },
-			{ name = "Mage", shieldUp = true, class = "MAGE", unit = "player" },
+			{ name = "Mage", shieldUp = true, class = "MAGE", unit = "player", role = "DAMAGER" },
 		})
 		ns.UI.UpdateTimerPanel()
 	end
