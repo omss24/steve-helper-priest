@@ -925,7 +925,7 @@ local function RunDemo()
 		end
 		ns.Timers.SetDemo({
 			{ name = selfName, unit = "player" },
-			{ name = "Tank", renew = 12, shield = 8, shieldUp = true, mending = 18, mendingCharges = 3,
+			{ name = "Tank", renew = 12, shield = 8, shieldUp = true,
 				class = "WARRIOR", unit = "player", role = "TANK" },
 			{ name = "Mage", shieldUp = true, class = "MAGE", unit = "player", role = "DAMAGER" },
 		})

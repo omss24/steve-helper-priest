@@ -68,12 +68,10 @@ mana the fight regenerated and how much mana you had before and after.
   yourself included** with **yourself on top and then the game's own party frame order** (party member 1, 2, 3, 4) —
   never only the ones you happened to shield. Each row carries
   the character's **portrait**, **class icon**, **party role icon** (tank / healer / damage, as the game assigns it)
-  and name in the class colour, then the columns (each headed by the spell's own icon: Renew, Prayer of Mending,
+  and name in the class colour, then the two columns (each headed by the spell's own icon: Renew,
   Power Word: Shield):
   - `RENEW` — seconds left on your Renew on that character (`12s` in green, gold in the last 3 s), or `-` when they
     do not have it.
-  - `MENDING` — Prayer of Mending: how many **charges** are left and how long it still has (`3x 18s` in blue, gold
-    on the last charge), or `-`. This column only shows when you have Prayer of Mending.
   - `SHIELD` — seconds until you can shield them again (`8s` in white, gold in the last 3 s), or a green `READY`
     the moment Weakened Soul drops.
   The row of anyone who is currently **carrying your shield** is highlighted: **gold** behind it while they cannot
@@ -211,13 +209,10 @@ anywhere. The window grows downwards by one 18 px row per member, so the HUD lin
 Every row carries the character's **portrait** (`SetPortraitTexture`), the **class icon** (`UI-Classes-Circles` +
 `CLASS_ICON_TCOORDS`), the **role icon** (`UnitGroupRolesAssigned` -> the `groupfinder-icon-role-large-tank/heal/dps`
 atlas; no icon when the game has no role assigned) and the name in the **class colour**, then the columns, headed
-by the spell icon (`Spell_Holy_Renew`, `Spell_Holy_PrayerOfMendingtga`, `Spell_Holy_PowerWordShield`, or whatever
-texture the client hands over for the spell):
+by the spell icon (`Spell_Holy_Renew`, `Spell_Holy_PowerWordShield`, or whatever texture the client hands over for
+the spell):
 
 - `RENEW` — `12s` in green (gold in the last 3 seconds) while your Renew is on them, or `-`.
-- `MENDING` — `3x 18s` in blue while your Prayer of Mending is on them (`3` charges left, `18s` until it fades),
-  gold when only the last charge is left, or `-`. The column only appears once you have Prayer of Mending (or when
-  the addon has seen it on someone), so a priest without the talent still gets the two-column panel.
 - `SHIELD` — `8s` in white (gold in the last 3 seconds) until Weakened Soul drops, or a green `READY`.
 
 The bar behind a row means **your shield is on that character**: **gold** while Weakened Soul is up too (orange in
@@ -245,25 +240,21 @@ Where the numbers come from:
   rather than ending them. This runs per unit on the `UNIT_AURA` event; the once-a-second ticker is only the safety
   net. A party member carrying your Renew or another priest's Weakened Soul gets the real numbers even though the
   addon did not cast it.
-- **Prayer of Mending**: the aura carries the charges, so the addon reads the charge count and the time left from it
-  whenever auras are readable; your own cast starts it at 5 charges / 30 s right away (and the real duration is
-  learned from the aura; an aura the client reports without a usable expiry still counts as carried, with 30 s from
-  the jump). The tooltip is explicit: *"This spell can only be placed on one target at a time per
-  caster"* — so exactly one row carries it: as soon as the aura shows up on another member the old row drops it, and
-  when it leaves a member the rest of the party is checked at once instead of on the next tick, so a fast bounce
-  never shows it on the wrong row. The MENDING column appears as soon as you
-  **have** the spell (checked with `IsPlayerSpell` on the spell's ranks, including the Forever spell IDs), so the
-  columns never shift when you cast it.
+- **No Prayer of Mending column**: it has no row any more. Forever refuses every aura read while a fight is
+  running (`C_UnitAuras.GetAuraDataBySpellName` returns nothing, `GetAuraDataByIndex` / `BySlot` throw "Auras
+  cannot be accessed", `UnitAura` does not exist, and the `UNIT_AURA` update list carries no readable names in
+  combat), so a bounce could only be guessed from the cast you made - a row that sat on the wrong member for the
+  whole fight. Prayer of Mending is still counted as one of your heals (mana, streak and the report), it just has
+  no timer column.
 - **The shield eaten by damage**: the aura going away is the first sign (it drops the highlight in the same
   moment). Where the client hides auras — a boss fight — the addon reads `UnitGetTotalAbsorbs` instead and drops
   the highlight as soon as the absorb it reports is used up (`UNIT_ABSORB_AMOUNT_CHANGED`), instead of keeping it
   up for the rest of the 30 s cast timer. If the client will not report the absorb either, no highlight is guessed:
   the columns keep working off the cast timers.
 - **Boss fights / PvP**: Forever hands auras out as **secret values** there - every read comes back secret, aura or
-  not, so the addon cannot tell from the aura whether it is there. What it still gets is the **`UNIT_AURA` update
-  list** (the names of the auras that changed on that unit): a `Prayer of Mending` add moves the row to that member
-  (with its 30 s and the next charge count), a removal clears it. When the client hides those names too, the row
-  stays on whoever you cast it on and the panel falls back to your own cast timers.
+  not, so the addon cannot tell from the aura whether it is there, and the `UNIT_AURA` update list comes back
+  without readable names as well. The panel then runs off your own cast timers (the shield highlight is held for
+  the 30 s the shield can last) and snaps to the real auras the moment the fight is over.
   `/sph timers` prints the current rows, per member, and whether auras are readable right now.
 - The rows keep the party frame order the whole fight (a row that turns `READY` or loses its Renew keeps its place
   instead of jumping up), so the panel does not reshuffle while you heal.

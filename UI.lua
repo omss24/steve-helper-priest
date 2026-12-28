@@ -607,12 +607,9 @@ end
 local TIMER_ROW_STEP = 18
 local TIMER_MAX_ROWS = 10
 local TIMER_ROW_TOP = -112 -- first row, right under the last-heal line of the HUD
-local TIMER_RENEW_OFFSET = -80 -- two columns: Renew sits this far left of Shield
-local TIMER_RENEW_OFFSET_3 = -124 -- three columns (with Prayer of Mending in between)
-local TIMER_MENDING_OFFSET = -62
+local TIMER_RENEW_OFFSET = -80 -- Renew sits this far left of the Shield column
 local CLASS_ICONS = "Interface\\TargetingFrame\\UI-Classes-Circles"
-local renewHeader, mendingHeader, shieldHeader
-local timerColumnsWide -- nil until the first update: are the three columns out?
+local renewHeader, shieldHeader
 local timerRows = {}
 local clickButtons = {} -- [unit] = invisible secure button that targets that unit
 
@@ -659,9 +656,8 @@ end
 local TIMER_HEADER_SIZE = 16
 local TIMER_HEADER_Y = -90 -- the icon row sits under "Last heal", inside the HUD
 local RENEW_ICON_FILE = "Interface\\Icons\\Spell_Holy_Renew"
-local MENDING_ICON_FILE = "Interface\\Icons\\Spell_Holy_PrayerOfMendingtga"
 local SHIELD_ICON_FILE = "Interface\\Icons\\Spell_Holy_PowerWordShield"
-local RENEW_ICON_SPELL, MENDING_ICON_SPELL, SHIELD_ICON_SPELL = 139, 33076, 17
+local RENEW_ICON_SPELL, SHIELD_ICON_SPELL = 139, 17
 
 -- The spell's icon when the client can hand it over, the known file otherwise.
 local function spellIcon(spellID, fallback)
@@ -705,11 +701,6 @@ buildTimerRows = function()
 	renewHeader:SetPoint("TOPRIGHT", -12 + TIMER_RENEW_OFFSET, TIMER_HEADER_Y)
 	renewHeader:Hide()
 
-	-- Prayer of Mending sits between Renew and Shield, charges and time left
-	mendingHeader = newHeaderIcon(hud, MENDING_ICON_SPELL, MENDING_ICON_FILE)
-	mendingHeader:SetPoint("TOPRIGHT", -12 + TIMER_MENDING_OFFSET, TIMER_HEADER_Y)
-	mendingHeader:Hide()
-
 	for i = 1, TIMER_MAX_ROWS do
 		local row = CreateFrame("Frame", nil, hud)
 		row:SetSize(HUD_W - 24, 16)
@@ -749,12 +740,6 @@ buildTimerRows = function()
 		row.renew:SetPoint("RIGHT", TIMER_RENEW_OFFSET, 0)
 		row.renew:SetJustifyH("RIGHT")
 		row.renew:SetText("-")
-
-		row.mending = newText(row, 11, MUTED)
-		row.mending:SetPoint("RIGHT", TIMER_MENDING_OFFSET, 0)
-		row.mending:SetJustifyH("RIGHT")
-		row.mending:SetText("-")
-		row.mending:Hide()
 
 		row.value = newText(row, 12, WHITE)
 		row.value:SetPoint("RIGHT", 0, 0)
@@ -876,24 +861,6 @@ function UI.TimerCombatEnd()
 	timerShowUntil = GetTime() + TIMER_LINGER
 end
 
--- Three columns (Renew, Mending, Shield) when the priest has Prayer of Mending,
--- two otherwise. Only moved when the answer changes.
-local function placeTimerColumns(wide)
-	if timerColumnsWide == wide then
-		return
-	end
-	timerColumnsWide = wide
-	local renewOffset = wide and TIMER_RENEW_OFFSET_3 or TIMER_RENEW_OFFSET
-	renewHeader:ClearAllPoints()
-	renewHeader:SetPoint("TOPRIGHT", -12 + renewOffset, TIMER_HEADER_Y)
-	mendingHeader:SetShown(wide)
-	for _, row in ipairs(timerRows) do
-		row.renew:ClearAllPoints()
-		row.renew:SetPoint("RIGHT", renewOffset, 0)
-		row.mending:SetShown(wide)
-	end
-end
-
 -- True while the combat window is up (a fight, or the 30 s after it).
 function UI.CombatWindowOpen()
 	return timerWindowOpen()
@@ -920,16 +887,6 @@ function UI.UpdateTimerPanel()
 		return
 	end
 	buildTimerRows()
-	local wide = false
-	for _, row in ipairs(rows) do
-		if row.mendingLeft then
-			wide = true
-		end
-	end
-	if not wide and ns.Timers and ns.Timers.MendingKnown then
-		wide = ns.Timers.MendingKnown() == true
-	end
-	placeTimerColumns(wide)
 	local shown = math.min(#rows, TIMER_MAX_ROWS)
 	local coords = rawget(_G, "CLASS_ICON_TCOORDS")
 	local placed = {}
@@ -975,17 +932,6 @@ function UI.UpdateTimerPanel()
 			else
 				row.renew:SetText("-")
 				setColor(row.renew, MUTED)
-			end
-			-- MENDING: charges left and the seconds until it fades (or "-")
-			if data.mendingLeft then
-				local secs = math.ceil(data.mendingLeft)
-				local text = data.mendingCharges and ("%dx %ds"):format(data.mendingCharges, secs)
-					or ("%ds"):format(secs)
-				row.mending:SetText(text)
-				setColor(row.mending, (data.mendingCharges or 2) <= 1 and GOLD or BLUE)
-			else
-				row.mending:SetText("-")
-				setColor(row.mending, MUTED)
 			end
 			-- SHIELD: seconds until it can be used again, or READY. The bar behind
 			-- the row only means "my shield is really on them": gold while they
@@ -1044,7 +990,6 @@ function UI.UpdateTimerPanel()
 		if renewHeader then
 			renewHeader:Show()
 			shieldHeader:Show()
-			mendingHeader:SetShown(wide)
 		end
 	end)
 	if not okPanel and ns.RecordError then
@@ -1059,7 +1004,7 @@ function UI.HideTimerPanel(why)
 			timerRows[i]:Hide()
 		end
 	end
-	for _, header in ipairs({ renewHeader, mendingHeader, shieldHeader }) do
+	for _, header in ipairs({ renewHeader, shieldHeader }) do
 		if header and header:IsShown() then
 			header:Hide()
 		end

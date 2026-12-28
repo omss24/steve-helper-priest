@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.15.14
+
+- **Removed the Prayer of Mending column** from the timers panel. The probe from 1.15.13 settled it: in a fight this
+  client refuses *every* aura read (the newest call returns nothing, `GetAuraDataByIndex` / `GetAuraDataBySlot` /
+  `AuraUtil` all throw "Auras cannot be accessed", `UnitAura` is gone, the `UNIT_AURA` update list carries no
+  readable names, `UnitGetTotalAbsorbs` is a secret and `CombatLogGetCurrentEventInfo` is missing), so a bounce
+  could only ever be guessed from the cast - a row that sat on the wrong member for the whole fight. The panel is
+  now **Renew** and **Shield**, two columns, no shifting, no guessing.
+  Prayer of Mending is still tracked as one of your heals (mana, streak, the combat and run reports) - only the
+  timer column is gone, together with the code behind it (charge counting, holder tracking, the 3-column layout).
+- The shield highlight is unchanged: it holds the 30 s cast timer while the client hides the auras (eaten shields
+  cannot be seen in a fight either) and snaps to the real aura the moment combat ends.
+
 ## 1.15.13
 
 - Diagnostics for the fight-only problems (Prayer of Mending jumps and the shield highlight when a shield is eaten):
