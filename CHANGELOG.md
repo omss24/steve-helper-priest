@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.15.18
+
+- The **between-pulls panel** in dungeons and raids now shows the **spell icon** of your last heal, the same 22 px
+  icon the combat HUD puts next to `Last heal:` (the text moves over to make room for it).
+
 ## 1.15.17
 
 - The **`NO BONUS` reasons are shorter** so they stop running into the last-heal name: `NO BONUS (first heal)` is

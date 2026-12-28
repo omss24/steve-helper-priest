@@ -30,7 +30,7 @@ local floatLabel, floatGroup, manaGroup
 local hudFadeIn, hudFadeOut
 
 local IDLE_H = 76 -- between-fights panel height (same width as the HUD)
-local idle, idleTitle, idleRank, idleLast, idleHint
+local idle, idleTitle, idleRank, idleIcon, idleLast, idleHint
 
 local summary, summaryTitle, sumNote
 local sumStreakLabel, sumStreakValue, sumStreakBadge
@@ -588,8 +588,15 @@ local function buildIdle()
 	idleRank:SetJustifyH("RIGHT")
 	idleRank:SetText("")
 
+	-- the same spell icon the combat HUD puts next to its last heal
+	idleIcon = idle:CreateTexture(nil, "ARTWORK")
+	idleIcon:SetSize(22, 22)
+	idleIcon:SetPoint("TOPLEFT", 12, -25)
+	idleIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+	idleIcon:Hide()
+
 	idleLast = newText(idle, 16, WHITE)
-	idleLast:SetPoint("TOPLEFT", 12, -27)
+	idleLast:SetPoint("TOPLEFT", 40, -27)
 	idleLast:SetText("Last heal: -")
 
 	idleHint = newText(idle, 10, MUTED)
@@ -612,6 +619,13 @@ function UI.UpdateIdleHud(st)
 	end
 	if st.lastHeal then
 		idleLast:SetText("Last heal: " .. st.lastHeal)
+		local tex = healIcon(st.lastHeal)
+		if tex then
+			idleIcon:SetTexture(tex)
+			idleIcon:Show()
+		else
+			idleIcon:Hide()
+		end
 		if hasTalent then
 			idleHint:SetText(("Next heal: any different spell = %d%% mana back"):format(st.pct or 0))
 		else
@@ -619,6 +633,7 @@ function UI.UpdateIdleHud(st)
 		end
 	else
 		idleLast:SetText("Last heal: -")
+		idleIcon:Hide()
 		if hasTalent then
 			idleHint:SetText("Cast a heal to start the bonus")
 		else
