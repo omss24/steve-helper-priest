@@ -33,7 +33,7 @@ mana the fight regenerated and how much mana you had before and after.
   - the **mana saved** this fight, with **`Heals cast: N`** next to it (the same label the HUD shows when Litany of
     Light is not learned) - how many heals you cast this fight, at the bottom of the window.
   - A `+N MANA` pop rises and fades on every discounted heal, and the mana delta pulses on each discount.
-  - The window **stays 30 s after the fight ends** (the timers keep running, the numbers stay as they were at the
+  - The window **stays 10 s after the fight ends** (the timers keep running, the numbers stay as they were at the
     last cast), then fades out and the between-pulls panel takes the spot over.
   - The **streak** is still counted in the background (it is part of the records and the combat report), it is
     just not shown on the live HUD.
@@ -77,7 +77,7 @@ mana the fight regenerated and how much mana you had before and after.
   The row of anyone who is currently **carrying your shield** is highlighted: **gold** behind it while they cannot
   be shielded again (hotter orange in the last 3 s), **blue** once Weakened Soul is gone but the absorb is still on
   them. A shield that is **used up by damage** drops the bar right away — the countdown stays only while Weakened
-  Soul is still running. It shows **in combat** and for the 30 s the window stays up after a fight ends, so you
+  Soul is still running. It shows **in combat** and for the 10 s the window stays up after a fight ends, so you
   can see your last renews and shields drop; a raid shows the first 10 members.
 - **Large numbers are shortened** the way the game's own UI does: `980` stays `980`, then `1k`, `1.5k`,
   `12.8k`, `2.3m` — in the HUD, the combat and run reports, and the chat lines.
@@ -202,7 +202,7 @@ group: **every party member is always listed** (you included), **yourself first*
 game's own party frames** (`party1`, `party2`, ...; in a raid `raid1`, `raid2`, ... with you pulled to the top), so
 the table lines up with the frames you already read and never reshuffles while you heal.
 
-The window is **only visible in combat**, plus 30 s after a fight ends (the whole window lingers with the timers
+The window is **only visible in combat**, plus 10 s after a fight ends (the whole window lingers with the timers
 still running, then hides itself and a new fight brings it back); `/sph demo` bypasses that so you can preview it
 anywhere. The window grows downwards by one 18 px row per member, so the HUD lines never move.
 

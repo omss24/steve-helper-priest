@@ -826,7 +826,7 @@ end
 -- seconds) and blue while only the shield itself is still on them.
 -- The panel only shows in combat and for TIMER_LINGER seconds after a fight
 -- ends, so it is out of the way while questing or between pulls.
-local TIMER_LINGER = 30
+local TIMER_LINGER = 10
 local timerShowUntil = 0
 
 local function playerInCombat()
@@ -856,12 +856,12 @@ function UI.TimerCombatStart()
 	timerShowUntil = math.huge
 end
 
--- Called when a fight ends: the panel stays for 30 s, then hides itself.
+-- Called when a fight ends: the panel stays for TIMER_LINGER seconds, then hides itself.
 function UI.TimerCombatEnd()
 	timerShowUntil = GetTime() + TIMER_LINGER
 end
 
--- True while the combat window is up (a fight, or the 30 s after it).
+-- True while the combat window is up (a fight, or the 10 s after it).
 function UI.CombatWindowOpen()
 	return timerWindowOpen()
 end
@@ -870,7 +870,7 @@ function UI.UpdateTimerPanel()
 	if not timerWindowOpen() then
 		UI.HideTimerPanel("combat window closed")
 		if hud and hud:IsShown() and not playerInCombat() then
-			UI.HideHud() -- the 30 s are up: the whole window fades out
+			UI.HideHud() -- the linger is over: the whole window fades out
 		end
 		return
 	end

@@ -328,7 +328,7 @@ local function RefreshIdleHud()
 	if demoRunning then
 		return -- the demo owns the between-pulls panel
 	end
-	-- the combat window (HUD + timers) stays 30 s after a fight: the between-pulls
+	-- the combat window (HUD + timers) stays 10 s after a fight: the between-pulls
 	-- panel waits until it is gone instead of sitting on top of it
 	if ns.UI.CombatWindowOpen and ns.UI.CombatWindowOpen() then
 		ns.UI.HideIdleHud()
@@ -409,7 +409,7 @@ local function EndCombat()
 	end
 	state.inCombat = false
 	if ns.UI and ns.UI.TimerCombatEnd then
-		ns.UI.TimerCombatEnd() -- keep the timers panel up for 30 s more
+		ns.UI.TimerCombatEnd() -- keep the timers panel up for the linger (10 s)
 	end
 
 	local db = ns.db
@@ -486,7 +486,7 @@ local function EndCombat()
 	end
 
 	if ns.UI then
-		-- the combat window stays up for 30 s with the timers (UI.HideHud comes
+		-- the combat window stays up for the linger (10 s) with the timers (UI.HideHud comes
 		-- from the ticker once that window closes)
 		if data then
 			data.breakdown = ns.Meter and ns.Meter.Breakdown() or nil

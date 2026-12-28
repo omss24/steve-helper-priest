@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.15.15
+
+- The combat window (HUD + timers panel) now stays **10 s** after a fight instead of 30 s (`TIMER_LINGER`): it is
+  gone quickly once the fight is over, and the between-pulls last-heal panel takes the spot over. The combat report
+  is unchanged - it still stays 60 s.
+
 ## 1.15.14
 
 - **Removed the Prayer of Mending column** from the timers panel. The probe from 1.15.13 settled it: in a fight this
