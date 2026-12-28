@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.15.4
+
+- Prayer of Mending is no longer assumed to be on one member at a time: the game only limits it **per target** (a
+  member can take one every 20 s), so two or more can bounce around the party at once and each holder now shows
+  their own charges and countdown. The fast "it jumped" sync stays.
+
 ## 1.15.3
 
 - The MENDING column now shows **whenever you have Prayer of Mending**, instead of only while the heal was on

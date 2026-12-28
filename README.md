@@ -245,9 +245,10 @@ Where the numbers come from:
   addon did not cast it.
 - **Prayer of Mending**: the aura carries the charges, so the addon reads the charge count and the time left from it
   whenever auras are readable; your own cast starts it at 5 charges / 30 s right away (and the real duration is
-  learned from the aura). It only ever sits on **one** member, so as soon as it is seen on somebody the other rows
-  drop it (that way a fast bounce never shows it on two people), and when it leaves one member the addon looks at
-  the rest of the party at once instead of waiting for the next tick. The MENDING column appears as soon as you
+  learned from the aura). The game allows **one Prayer of Mending per member** (20 s before that member can get
+  another), so you can have several bouncing around the party at the same time — each holder gets their own charges
+  and countdown. When it leaves one member the addon looks at the rest of the party at once instead of waiting for
+  the next tick, so a fast bounce shows up right away. The MENDING column appears as soon as you
   **have** the spell (checked with `IsPlayerSpell` on the spell's ranks, including the Forever spell IDs), so the
   columns never shift when you cast it.
 - **The shield eaten by damage**: the aura going away is the first sign (it drops the highlight in the same
