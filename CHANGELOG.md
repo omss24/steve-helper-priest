@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.6
+
+- Removed the record line (`Record: N streak / N mana`) from the combat HUD - the records are still kept and shown
+  in the combat and run reports (`NEW RECORD!`) and in `/sph`.
+
 ## 1.12.5
 
 - `/sph demo` now shows your own row on the priest timers panel exactly like the live panel draws it - your real

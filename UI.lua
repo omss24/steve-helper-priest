@@ -25,7 +25,7 @@ local REPORT_FADE_OUT = 0.3 -- quick fade once a report is dismissed or its time
 
 local hud, titleText, rankText
 local manaHolder, manaValue, manaLabel
-local lastText, gainText, savedText, recordText
+local lastText, gainText, savedText
 local floatLabel, floatGroup, manaGroup
 local hudFadeIn, hudFadeOut
 
@@ -215,11 +215,6 @@ function UI.Create()
 	savedText:SetPoint("BOTTOMLEFT", 12, 12)
 	savedText:SetText("Mana saved: 0")
 
-	recordText = newText(hud, 10, MUTED)
-	recordText:SetPoint("BOTTOMRIGHT", -12, 12)
-	recordText:SetJustifyH("RIGHT")
-	recordText:SetText("Record: 0 streak / 0 mana")
-
 	-- A "+N MANA" pop that rises and fades, like damage text.
 	floatLabel = newText(hud, 18, GREEN)
 	floatLabel:SetPoint("CENTER", hud, "TOP", 0, 4)
@@ -334,8 +329,6 @@ function UI.UpdateHud(st)
 	if not hud then
 		return
 	end
-	local db = ns.db or {}
-
 	local hasTalent = (st.pct or 0) > 0
 	if hasTalent then
 		rankText:SetText(("%d/%d  -  %d%%"):format(st.points or 0, ns.MAX_LITANY_POINTS or 2, st.pct or 0))
@@ -407,7 +400,6 @@ function UI.UpdateHud(st)
 	if not hasTalent then
 		gainText:SetText("")
 		savedText:SetText(("Heals cast: %d"):format(st.casts or 0))
-		recordText:SetText("")
 		return
 	end
 
@@ -425,7 +417,6 @@ function UI.UpdateHud(st)
 	end
 
 	savedText:SetText("Mana saved: " .. ns.FormatNumber(st.manaSaved or 0))
-	recordText:SetText(("Record: %d streak / %s mana"):format(db.bestStreak or 0, ns.FormatNumber(db.bestMana or 0)))
 end
 
 function UI.OnDiscount(name, gain, st)
