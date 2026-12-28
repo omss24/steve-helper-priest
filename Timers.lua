@@ -348,6 +348,88 @@ end
 -- An aura on a unit: seconds left and "present", nil and "absent", or nil and
 -- "unknown" when the client hides auras (boss fights, PvP). The fourth value
 -- is the charge count the aura carries, when it has one.
+local lastProbe = 0
+
+-- /sph debug only: when the normal aura read fails, try the other aura entry
+-- points once and say what each of them does, so one log tells us which one
+-- works in a fight.
+local function probeOnce(unit, name, err)
+	if not debugOn or GetTime() - lastProbe < 5 then
+		return
+	end
+	lastProbe = GetTime()
+	local function describe(ok, value)
+		if not ok then
+			return "ERR(" .. tostring(value):sub(1, 40) .. ")"
+		end
+		if value == nil then
+			return "nil"
+		end
+		if ns.IsHidden(value) then
+			return "secret"
+		end
+		return type(value)
+	end
+	local parts = { "probe " .. tostring(unit) .. "/" .. tostring(name) .. " err=" .. tostring(err):sub(1, 50) }
+	local auras = rawget(_G, "C_UnitAuras")
+	if auras then
+		if auras.GetAuraDataBySpellName then
+			local ok, value = pcall(auras.GetAuraDataBySpellName, unit, name, "HELPFUL")
+			parts[#parts + 1] = "byName=" .. describe(ok, value)
+		end
+		if auras.GetAuraDataByIndex then
+			local ok, value = pcall(auras.GetAuraDataByIndex, unit, 1, "HELPFUL")
+			parts[#parts + 1] = "byIndex1=" .. describe(ok, value)
+		end
+		if auras.GetAuraDataBySlot then
+			local ok, value = pcall(auras.GetAuraDataBySlot, unit, 1)
+			parts[#parts + 1] = "bySlot1=" .. describe(ok, value)
+		end
+	end
+	local legacy = rawget(_G, "UnitAura")
+	if legacy then
+		local ok, value = pcall(legacy, unit, name, "HELPFUL")
+		parts[#parts + 1] = "UnitAura=" .. describe(ok, value)
+	end
+	local auraUtil = rawget(_G, "AuraUtil")
+	if auraUtil and auraUtil.FindAura then
+		local ok, value = pcall(auraUtil.FindAura, function() return nil end, unit, "HELPFUL",
+			function(_, _, _, _, _, _, _, data) return data end)
+		parts[#parts + 1] = "AuraUtil=" .. describe(ok, value)
+	end
+	local absorbs = rawget(_G, "UnitGetTotalAbsorbs")
+	if absorbs then
+		local ok, value = pcall(absorbs, unit)
+		parts[#parts + 1] = "absorbs=" .. describe(ok, value)
+	end
+	local logFn = rawget(_G, "CombatLogGetCurrentEventInfo")
+	if logFn then
+		local got = {}
+		local ok = pcall(function()
+			local n = 0
+			local function collect(...)
+				n = select("#", ...)
+				for i = 1, n do
+					got[i] = select(i, ...)
+				end
+			end
+			collect(logFn())
+		end)
+		if not ok then
+			parts[#parts + 1] = "combatlog=ERR"
+		elseif #got == 0 then
+			parts[#parts + 1] = "combatlog=empty"
+		else
+			local subevent = got[2]
+			local spellName = got[13]
+			parts[#parts + 1] = ("combatlog=%s/%s"):format(
+				ns.IsHidden(subevent) and "secret" or tostring(subevent),
+				ns.IsHidden(spellName) and "secret" or tostring(spellName))
+		end
+	end
+	Timers.Debug(table.concat(parts, " "), true)
+end
+
 -- Returns: seconds left, state, does the aura exist (true/false/nil), charges,
 -- and a short reason for "unknown" (kept for /sph debug).
 --
@@ -362,7 +444,7 @@ local function readAura(unit, name, filter)
 		return nil, "unknown", nil, nil, "no-api"
 	end
 	local value, returned
-	local ok = pcall(function()
+	local ok, err = pcall(function()
 		local function collect(...)
 			returned = select("#", ...)
 			value = ...
@@ -370,7 +452,8 @@ local function readAura(unit, name, filter)
 		collect(lookup(unit, name, filter))
 	end)
 	if not ok or (returned or 0) == 0 then
-		return nil, "unknown", nil, nil, "call"
+		probeOnce(unit, name, err)
+		return nil, "unknown", nil, nil, "call" .. (err ~= nil and (":" .. tostring(err):sub(1, 60)) or "")
 	end
 	if value == nil then
 		return nil, "absent", false, nil, "gone"

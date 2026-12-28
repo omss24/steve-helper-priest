@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.15.13
+
+- Diagnostics for the fight-only problems (Prayer of Mending jumps and the shield highlight when a shield is eaten):
+  the log showed that in a fight `C_UnitAuras.GetAuraDataBySpellName` **throws** and the `UNIT_AURA` update list
+  carries **no readable names**, so the addon currently has no way to see an aura in a fight.
+  With `/sph debug` on, the first failed read now probes every other aura entry point and writes down what each one
+  does (`probe party1/Renew err=... byName=ERR(...) byIndex1=... UnitAura=... absorbs=... combatlog=...`), so one
+  more log will say whether any of them can answer in a fight (and whether the combat log can).
+
 ## 1.15.12
 
 - Fixed the Prayer of Mending row only moving to the new holder **after the fight**: in a fight the client returns a
