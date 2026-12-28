@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.15.20
+
+- The **shield row highlight now runs on the shield's own expiry** instead of Weakened Soul: it is **gold** while
+  the absorb still has time, hotter orange in its last 3 s, and it disappears when the shield is eaten or runs out.
+  The old **blue** state (`Weakened Soul` gone but the absorb still up) is gone with it - the bar no longer cares
+  about the debuff at all. The `SHIELD` column is unchanged and still counts Weakened Soul down to `READY`.
+
 ## 1.15.19
 
 - Removed the grey hint line (`Next heal: any different spell = 10% mana back`) from the **between-pulls panel**:

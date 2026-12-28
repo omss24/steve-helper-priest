@@ -799,6 +799,9 @@ local function makeRow(name, unit, member, now)
 		if member.ws.untilAt > now then
 			row.shieldLeft = member.ws.untilAt - now
 		end
+		if member.shield.untilAt > now then
+			row.shieldTimeLeft = member.shield.untilAt - now -- how long the absorb lasts
+		end
 		row.shieldUp = shieldIsUp(member, now)
 	end
 	return row
@@ -846,6 +849,7 @@ function Timers.Rows()
 				role = row.role,
 				renewLeft = row.renew and (row.renew - age) or nil,
 				shieldLeft = row.shield and (row.shield - age) or nil,
+				shieldTimeLeft = row.shieldTime and (row.shieldTime - age) or nil,
 				shieldUp = row.shieldUp == true,
 				order = i,
 			}
@@ -892,6 +896,7 @@ function Timers.SetDemo(list)
 			name = row.name,
 			renew = row.renew,
 			shield = row.shield,
+			shieldTime = row.shieldTime,
 			shieldUp = row.shieldUp,
 			unit = row.unit,
 			class = row.class,
@@ -976,6 +981,9 @@ function Timers.Describe()
 			shield = ("%ds"):format(math.ceil(row.shieldLeft))
 		else
 			shield = row.shieldUp and "READY (shield up)" or "READY"
+		end
+		if row.shieldUp and row.shieldTimeLeft then
+			shield = shield .. ("/shield %ds"):format(math.ceil(row.shieldTimeLeft))
 		end
 		parts[#parts + 1] = ("%s renew=%s shield=%s"):format(tostring(row.name), renew, shield)
 	end

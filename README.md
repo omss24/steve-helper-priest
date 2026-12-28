@@ -78,10 +78,10 @@ mana the fight regenerated and how much mana you had before and after.
     do not have it.
   - `SHIELD` — seconds until you can shield them again (`8s` in white, gold in the last 3 s), or a green `READY`
     the moment Weakened Soul drops.
-  The row of anyone who is currently **carrying your shield** is highlighted: **gold** behind it while they cannot
-  be shielded again (hotter orange in the last 3 s), **blue** once Weakened Soul is gone but the absorb is still on
-  them. A shield that is **used up by damage** drops the bar right away — the countdown stays only while Weakened
-  Soul is still running. It shows **in combat** and for the 10 s the window stays up after a fight ends, so you
+  The row of anyone who is currently **carrying your shield** is highlighted behind it, and the bar runs on the
+  **shield's own time left**: **gold** while the absorb still has time, **hotter orange** in its last 3 s, and gone
+  the moment the shield is used up by damage or expires. The `SHIELD` column is separate — that one counts
+  **Weakened Soul** down to `READY`. It shows **in combat** and for the 10 s the window stays up after a fight ends, so you
   can see your last renews and shields drop; a raid shows the first 10 members.
 - **Large numbers are shortened** the way the game's own UI does: `980` stays `980`, then `1k`, `1.5k`,
   `12.8k`, `2.3m` — in the HUD, the combat and run reports, and the chat lines.
@@ -219,11 +219,10 @@ the spell):
 - `RENEW` — `12s` in green (gold in the last 3 seconds) while your Renew is on them, or `-`.
 - `SHIELD` — `8s` in white (gold in the last 3 seconds) until Weakened Soul drops, or a green `READY`.
 
-The bar behind a row means **your shield is on that character**: **gold** while Weakened Soul is up too (orange in
-the last 3 s), **blue** once you could shield again but the absorb is still on them (the buff outlasts the debuff).
-A row with no shield on it is plain — no gold, no blue — even while the `SHIELD` column keeps counting down the
-Weakened Soul you still have to wait for. So when a shield is **eaten by damage** the highlight goes away at once,
-and only the countdown remains until Weakened Soul runs out.
+The bar behind a row means **your shield is on that character** and it follows the **shield's own timer**
+(`Power Word: Shield`'s aura, or your cast timer where the client hides it): **gold**, hotter orange in its last
+3 s. It does not wait for Weakened Soul: as soon as the shield is **eaten by damage** or its time runs out the bar
+is gone, while the `SHIELD` column keeps counting down the Weakened Soul you still have to wait for.
 
 **Click a row to target that character.** The click goes through a secure target button (one per group member,
 bound out of combat), so it also works inside a fight, where the game blocks addon targeting. Hovering a row shows

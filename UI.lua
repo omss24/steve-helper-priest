@@ -974,33 +974,28 @@ function UI.UpdateTimerPanel()
 				row.renew:SetText("-")
 				setColor(row.renew, MUTED)
 			end
-			-- SHIELD: seconds until it can be used again, or READY. The bar behind
-			-- the row only means "my shield is really on them": gold while they
-			-- cannot be shielded again, blue once they can but the absorb is up.
-			-- A shield eaten by damage drops the bar at once.
+			-- SHIELD: seconds until it can be used again (Weakened Soul), or READY.
+			-- The bar behind the row means the shield really is on them, and runs
+			-- on the shield's own time left: gold, hotter orange in its last 3 s,
+			-- gone the moment the absorb is used up or the timer runs out.
 			if data.shieldLeft then
 				local secs = math.ceil(data.shieldLeft)
-				if data.shieldUp then
-					if secs <= 3 then
-						row.bg:SetColorTexture(1, 0.55, 0.25, 0.34)
-					else
-						row.bg:SetColorTexture(1, 0.82, 0.20, 0.20)
-					end
-					row.bg:Show()
-				else
-					row.bg:Hide()
-				end
 				row.value:SetText(("%ds"):format(secs))
 				setColor(row.value, secs <= 3 and GOLD or WHITE)
 			else
-				if data.shieldUp then
-					row.bg:SetColorTexture(BLUE[1], BLUE[2], BLUE[3], 0.20)
-					row.bg:Show()
-				else
-					row.bg:Hide()
-				end
 				row.value:SetText("READY")
 				setColor(row.value, GREEN)
+			end
+			local shieldSecs = data.shieldUp and data.shieldTimeLeft and math.ceil(data.shieldTimeLeft)
+			if shieldSecs then
+				if shieldSecs <= 3 then
+					row.bg:SetColorTexture(1, 0.55, 0.25, 0.34)
+				else
+					row.bg:SetColorTexture(1, 0.82, 0.20, 0.20)
+				end
+				row.bg:Show()
+			else
+				row.bg:Hide()
 			end
 			row:Show()
 			-- the click target is a bonus: whatever happens to it, the row stays drawn

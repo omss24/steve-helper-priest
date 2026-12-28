@@ -940,9 +940,12 @@ local function RunDemo()
 		end
 		ns.Timers.SetDemo({
 			{ name = selfName, unit = "player" },
-			{ name = "Tank", renew = 12, shield = 8, shieldUp = true,
+			-- Tank: shield still fresh on them; Mage: shield about to run out
+			-- (the bar turns hot orange in its last 3 s)
+			{ name = "Tank", renew = 12, shield = 8, shieldTime = 26, shieldUp = true,
 				class = "WARRIOR", unit = "player", role = "TANK" },
-			{ name = "Mage", shieldUp = true, class = "MAGE", unit = "player", role = "DAMAGER" },
+			{ name = "Mage", shieldTime = 2, shieldUp = true, class = "MAGE", unit = "player",
+				role = "DAMAGER" },
 		})
 		ns.UI.UpdateTimerPanel()
 	end
