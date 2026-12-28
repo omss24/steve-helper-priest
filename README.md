@@ -98,7 +98,8 @@ Then `/reload` in game (or restart the client).
 | `/sph demo` | Preview the HUD and the combat report out of combat, then the dungeon report once the combat report goes away (does not touch records). Shows the talent version when you have Litany of Light, or the heals + mana version without it |
 | `/sph meter` | Show the game's damage meter numbers for the current session (per-spell healing, surplus/overheal) |
 | `/sph regen` | Show your current mana regen rates (outside / inside the 5-second rule) |
-| `/sph shield` (or `/sph ws`) | Show the Weakened Soul timers, the aura state per member and the last cast the addon saw |
+| `/sph shield` (or `/sph ws`) | Show the Weakened Soul timers, the aura state per member, the last cast and the full tracked state |
+| `/sph debug` (or `/sph shieldlog`) | Print every Weakened Soul panel refresh in chat - for bug reports (toggle) |
 | `/sph errors` | Show any Lua error the addon caught this session (also the last one saved) |
 | `/sph diag` | What the client lets the addon read (mana secret or plain, regen, instance) - for bug reports |
 | `/sph run` | Show the last dungeon / raid report again |
@@ -220,6 +221,11 @@ Where the numbers come from:
   hidden in combat, so the panel itself never parents them.
 - If something does go wrong, the addon catches the error instead of breaking: it prints `error in <event>: ...`
   once in chat and `/sph errors` lists it (the last one is kept in the saved variables as `lastError`).
+- **Debugging it**: `/sph debug` turns on a chat log of every panel refresh - the rows, every tracked member with
+  its unit, the aura states the client reports (`present` / `absent` / `unknown`), the timers left and the absorb
+  numbers. Casts, group drops, the READY grace running out and `HideAll` are logged too, and if the panel ever has
+  nothing to draw while members are still tracked it says so in red (`[shield] panel had no rows while tracking
+  ...`) without the toggle. `/sph shield` prints the same state as a single line.
 
 ## Mana regen and the 5-second rule
 

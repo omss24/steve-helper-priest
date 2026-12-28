@@ -30,6 +30,49 @@ local spellNames = {} -- [spellID] = name, or false when the client knows none
 local learned = {} -- spellIDs seen to put Weakened Soul on a target
 local lastCast -- the last cast on a group member, for /sph shield and for learning
 local demo -- rows for /sph demo, or nil
+local debugOn = false -- /sph debug: say what the tracker sees in chat
+local lastLogAt = 0
+local lastReport = {} -- [key] = time of the last one-shot report
+
+-- Debug lines go to chat while /sph debug is on (a bug report is easier to read
+-- than a description of one).
+function Shield.SetDebug(on)
+	debugOn = on and true or false
+	return debugOn
+end
+
+function Shield.DebugOn()
+	return debugOn
+end
+
+-- Throttled so a burst of aura events cannot flood the chat; state changes
+-- (cast, dropped, cleared) pass keep = true and are always said.
+function Shield.Debug(msg, keep)
+	if not debugOn then
+		return
+	end
+	local now = GetTime()
+	if not keep and now - lastLogAt < 0.2 then
+		return
+	end
+	lastLogAt = now
+	if ns.Print then
+		ns.Print("|cff9c9488[shield]|r " .. tostring(msg))
+	end
+end
+
+-- Something that should never happen: said once per 10 s even without the
+-- debug toggle, so it cannot be missed.
+function Shield.ReportOnce(key, msg)
+	local now = GetTime()
+	if lastReport[key] and now - lastReport[key] < 10 then
+		return
+	end
+	lastReport[key] = now
+	if ns.Print then
+		ns.Print("|cffff7366[shield]|r " .. tostring(msg) .. "  (/sph debug on)")
+	end
+end
 
 local function spellName(spellID)
 	local cached = spellNames[spellID]
@@ -244,6 +287,9 @@ function Shield.OnCast(spellID, targetName)
 		return false
 	end
 	lastCast = { spellID = spellID, name = name, at = now, shield = true, spell = spellName(spellID) }
+	Shield.Debug(("cast %s on %s (unit %s, from cast event: %s)"):format(
+		tostring(spellID), tostring(name), tostring(unitOf[name]),
+		castName and "yes" or "no, used the target"), true)
 	entries[name] = {
 		name = name,
 		unit = unitOf[name],
@@ -369,6 +415,8 @@ local function syncMember(name, unit, now)
 		local shielded = entry.shieldUntil and entry.shieldUntil > now
 		-- the row lives while the debuff or the shield is on, then a short grace
 		if not shielded and entry.untilAt <= now and entry.readyAt and now - entry.readyAt >= READY_SECONDS then
+			Shield.Debug(("row %s removed: %ds past the debuff and no shield left"):format(
+				tostring(name), math.floor(now - entry.readyAt)), true)
 			entries[name] = nil
 		end
 	end
@@ -422,6 +470,8 @@ function Shield.Refresh()
 	if not demo then
 		for name in pairs(entries) do
 			if not unitOf[name] then
+				Shield.Debug(("dropped %s: not in the group (%s)"):format(
+					tostring(name), #names > 0 and table.concat(names, ",") or "no group readable"), true)
 				entries[name] = nil
 			end
 		end
@@ -509,6 +559,9 @@ function Shield.SetDemo(list)
 end
 
 function Shield.Clear()
+	if not Shield.IsEmpty() then
+		Shield.Debug("cleared (" .. Shield.Snapshot() .. ")", true)
+	end
 	for name in pairs(entries) do
 		entries[name] = nil
 	end
@@ -517,6 +570,34 @@ end
 
 function Shield.IsEmpty()
 	return demo == nil and next(entries) == nil
+end
+
+-- One line with everything the tracker holds right now: what /sph shield and
+-- the debug log print.
+function Shield.Snapshot()
+	local now = GetTime()
+	local names, unitOf = groupNames()
+	local parts, count = {}, 0
+	for name, entry in pairs(entries) do
+		count = count + 1
+		local unit = entry.unit or unitOf[name]
+		local wsSecs, wsState, shSecs, shState = nil, "no unit", nil, "no unit"
+		if unit then
+			wsSecs, wsState = readAura(unit, WS_NAME, "HARMFUL")
+			shSecs, shState = readAura(unit, SHIELD_BUFF_NAME, "HELPFUL")
+		end
+		parts[#parts + 1] = ("%s unit=%s ws=%s/%s sh=%s/%s until=%+.1f shield=%s absorb=%s/%s"):format(
+			tostring(name), tostring(unit),
+			wsSecs and ("%.1f"):format(wsSecs) or "-", tostring(wsState),
+			shSecs and ("%.1f"):format(shSecs) or "-", tostring(shState),
+			entry.untilAt - now,
+			entry.shieldUntil and ("%+.1f"):format(entry.shieldUntil - now) or "nil",
+			tostring(entry.absorbNow), tostring(entry.absorbMax))
+	end
+	table.sort(parts)
+	return ("entries=%d group=%s%s%s"):format(count,
+		#names > 0 and table.concat(names, ",") or "none",
+		#parts > 0 and " | " or "", table.concat(parts, "; "))
 end
 
 -- For /sph shield.
@@ -560,6 +641,6 @@ function Shield.Describe()
 			tostring(lastCast.spellID), lastCast.spell and (' "' .. lastCast.spell .. '"') or "",
 			tostring(lastCast.name or "?"), lastCast.shield and "shield" or "not a shield")
 	end
-	return ("Weakened Soul (%ds applied on a shield): %s - auras %s; %s"):format(
-		math.floor(duration + 0.5), listed, aura, cast)
+	return ("Weakened Soul (%ds applied on a shield): %s - auras %s; %s\n%s"):format(
+		math.floor(duration + 0.5), listed, aura, cast, Shield.Snapshot())
 end

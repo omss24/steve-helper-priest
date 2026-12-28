@@ -718,8 +718,15 @@ end
 -- dropped (so it is obvious who can be shielded again).
 function UI.UpdateShieldPanel()
 	local rows = ns.Shield and ns.Shield.Rows() or {}
+	if ns.Shield and ns.Shield.DebugOn and ns.Shield.DebugOn() then
+		ns.Shield.Debug(("panel: rows=%d %s"):format(#rows, ns.Shield.Snapshot()))
+	end
 	if #rows == 0 then
-		UI.HideShieldPanel()
+		-- tracked members but nothing to draw: that must not happen, say so
+		if ns.Shield and not ns.Shield.IsEmpty() then
+			ns.Shield.ReportOnce("rows-empty", "panel had no rows while tracking " .. ns.Shield.Snapshot())
+		end
+		UI.HideShieldPanel("no rows")
 		return
 	end
 	buildShieldPanel()
@@ -817,9 +824,12 @@ function UI.UpdateShieldPanel()
 	end
 end
 
-function UI.HideShieldPanel()
+function UI.HideShieldPanel(why)
 	if shieldPanel and shieldPanel:IsShown() then
 		shieldPanel:Hide()
+		if ns.Shield and ns.Shield.DebugOn and ns.Shield.DebugOn() then
+			ns.Shield.Debug("panel hidden (" .. tostring(why or "?") .. ") " .. ns.Shield.Snapshot())
+		end
 	end
 	for _, button in pairs(clickButtons) do
 		pcall(button.Hide, button)
@@ -1422,7 +1432,7 @@ function UI.HideAll()
 		hud:SetAlpha(1)
 	end
 	UI.HideIdleHud()
-	UI.HideShieldPanel()
+	UI.HideShieldPanel("hide all")
 	UI.HideSummary(true)
 	UI.HideRunReport(true)
 end

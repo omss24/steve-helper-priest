@@ -1172,6 +1172,7 @@ local function printHelp()
 	Print("/sph meter - show the game's damage meter numbers for this fight")
 	Print("/sph regen - show your current mana regen rates")
 	Print("/sph shield - show the Weakened Soul timers")
+	Print("/sph debug - print what the Weakened Soul tracker sees (for bug reports)")
 	Print("/sph diag - what the client lets the addon read (for bug reports)")
 	Print("/sph errors - show any error the addon caught")
 	Print("/sph run - show the last dungeon / raid report again")
@@ -1269,6 +1270,12 @@ SlashCmdList["STEVEPRIESTHELPER"] = function(msg)
 	elseif cmd == "shield" or cmd == "ws" then
 		if ns.Shield then
 			Print(ns.Shield.Describe())
+		end
+	elseif cmd == "debug" or cmd == "shieldlog" then
+		if ns.Shield then
+			local on = ns.Shield.SetDebug(not ns.Shield.DebugOn())
+			Print(on and "Shield debug on - every panel refresh is printed here. /sph debug again turns it off."
+				or "Shield debug off.")
 		end
 	elseif cmd == "diag" then
 		printDiag()

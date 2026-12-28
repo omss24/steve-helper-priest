@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.11.12
+
+- Debugging for the Weakened Soul tracker: `/sph debug` (alias `/sph shieldlog`) toggles a chat log of every panel
+  refresh - the rows, every tracked member with its unit, the aura states the client reports, the timers left and
+  the absorb numbers; casts, group drops, the READY grace running out and `HideAll` are always logged while it is
+  on.
+- If the panel ever has nothing to draw while members are still tracked it now says so in red in chat
+  (`[shield] panel had no rows while tracking ...`) even without the toggle.
+- `/sph shield` prints the full tracked state as one line (`Shield.Snapshot()`), and `/sph help` lists the new
+  command.
+
 ## 1.11.11
 
 - Fixed the Weakened Soul panel hiding as soon as a shielded member took damage: when the client reports the aura
