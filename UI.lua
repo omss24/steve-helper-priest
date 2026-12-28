@@ -572,6 +572,14 @@ local function buildShieldPanel()
 		row:SetSize(HUD_W - 24, 16)
 		row:SetPoint("TOPLEFT", 12, -28 - (i - 1) * SHIELD_ROW_STEP)
 
+		-- gold bar behind the row while the shield is on that character
+		row.bg = row:CreateTexture(nil, "BACKGROUND")
+		row.bg:SetPoint("LEFT", -4, 0)
+		row.bg:SetPoint("RIGHT", 4, 0)
+		row.bg:SetHeight(16)
+		row.bg:SetColorTexture(1, 0.82, 0.20, 0.20)
+		row.bg:Hide()
+
 		-- the character's portrait, then the class icon next to the name
 		row.portrait = row:CreateTexture(nil, "ARTWORK")
 		row.portrait:SetSize(16, 16)
@@ -643,10 +651,18 @@ function UI.UpdateShieldPanel()
 				row.portrait:Hide()
 			end
 			if data.ready then
+				row.bg:Hide()
 				row.value:SetText("READY")
 				setColor(row.value, GREEN)
 			else
 				local secs = math.ceil(data.seconds)
+				-- highlighted while Weakened Soul is on the character: gold, hotter in the last seconds
+				if secs <= 3 then
+					row.bg:SetColorTexture(1, 0.55, 0.25, 0.34)
+				else
+					row.bg:SetColorTexture(1, 0.82, 0.20, 0.20)
+				end
+				row.bg:Show()
 				row.value:SetText(("%ds"):format(secs))
 				setColor(row.value, secs <= 3 and GOLD or WHITE)
 			end

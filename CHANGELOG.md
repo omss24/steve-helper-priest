@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.5
+
+- Weakened Soul tracker highlights the row of every character that currently has the debuff: a gold bar behind
+  the row, hotter orange in the last 3 seconds; `READY` rows stay plain, so the highlighted rows are exactly the
+  ones you cannot shield yet.
+
 ## 1.11.4
 
 - Weakened Soul list is always in the same alphabetical order (case-insensitive, by name): rows no longer move

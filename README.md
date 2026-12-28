@@ -58,8 +58,9 @@ mana the fight regenerated and how much mana you had before and after.
   and fades out in 0.3 s once its time is up or you click it, like the combat report.
 - **Weakened Soul tracker** for Power Word: Shield: a small panel right under the combat HUD lists every party
   member you shielded — their **portrait**, **class icon** and name in the class colour, with the seconds left on
-  their Weakened Soul debuff (`Tank 8s`, gold in the last 3 s) and a green `READY` the moment the debuff drops —
-  so you know at a glance who can be shielded again. It follows the HUD when you drag it, lists up to 6 people,
+  their Weakened Soul debuff (`Tank 8s`, gold in the last 3 s) and a green `READY` the moment the debuff drops.
+  The row of anyone who currently **has** Weakened Soul is highlighted with a gold bar behind it (hotter orange in
+  the last 3 s), so it reads at a glance who is still on cooldown and who is free to shield. It follows the HUD when you drag it, lists up to 6 people,
   and leaves a `READY` row up for 15 s before removing it.
 - **Large numbers are shortened** the way the game's own UI does: `980` stays `980`, then `1k`, `1.5k`,
   `12.8k`, `2.3m` — in the HUD, the combat and run reports, and the chat lines.
@@ -174,7 +175,9 @@ Power Word: Shield leaves **Weakened Soul** on its target for 15 seconds — whi
 shielded again. The panel under the HUD shows who is on cooldown: every row carries the character's **portrait**
 (`SetPortraitTexture`), the **class icon** (`UI-Classes-Circles` + `CLASS_ICON_TCOORDS`) and the name in the
 **class colour**, then the timer — `Tank 8s` in white (gold in the last 3 seconds), or `Tank READY` in green once
-the debuff is gone (kept up for 15 s so you notice).
+the debuff is gone (kept up for 15 s so you notice). While Weakened Soul is on a character their whole row is
+highlighted (gold, turning orange in the last 3 s); `READY` rows are plain — no bar — so the highlighted ones are
+exactly the people you cannot shield yet.
 
 Where the numbers come from:
 
