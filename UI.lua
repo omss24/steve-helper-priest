@@ -736,7 +736,48 @@ end
 -- until Power Word: Shield can be used again, or READY). The row is
 -- highlighted gold while Weakened Soul is up (hotter orange in the last
 -- seconds) and blue while only the shield itself is still on them.
+-- The panel only shows in combat and for TIMER_LINGER seconds after a fight
+-- ends, so it is out of the way while questing or between pulls.
+local TIMER_LINGER = 30
+local timerShowUntil = 0
+
+local function playerInCombat()
+	local fn = rawget(_G, "UnitAffectingCombat")
+	if not fn then
+		return false
+	end
+	local ok, value = pcall(fn, "player")
+	if not ok or ns.IsHidden(value) then
+		return false
+	end
+	return value == true
+end
+
+local function timerWindowOpen()
+	if playerInCombat() then
+		return true
+	end
+	if ns.Timers and ns.Timers.InDemo and ns.Timers.InDemo() then
+		return true
+	end
+	return GetTime() < timerShowUntil
+end
+
+-- Called when a fight starts (the panel is up from that moment on).
+function UI.TimerCombatStart()
+	timerShowUntil = math.huge
+end
+
+-- Called when a fight ends: the panel stays for 30 s, then hides itself.
+function UI.TimerCombatEnd()
+	timerShowUntil = GetTime() + TIMER_LINGER
+end
+
 function UI.UpdateTimerPanel()
+	if not timerWindowOpen() then
+		UI.HideTimerPanel("combat window closed")
+		return
+	end
 	local rows = ns.Timers and ns.Timers.Rows() or {}
 	if ns.Timers and ns.Timers.DebugOn and ns.Timers.DebugOn() then
 		ns.Timers.Debug(("panel: rows=%d %s"):format(#rows, ns.Timers.Snapshot()))

@@ -597,6 +597,12 @@ function Timers.IsEmpty()
 	return demo == nil and next(members) == nil
 end
 
+-- True while /sph demo is drawing sample rows (the panel ignores its combat
+-- window then, so the preview still shows up out of combat).
+function Timers.InDemo()
+	return demo ~= nil
+end
+
 -- One line with everything the tracker holds right now.
 function Timers.Snapshot()
 	local now = GetTime()

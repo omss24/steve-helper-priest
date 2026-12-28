@@ -175,8 +175,11 @@ local function StartCombat()
 		end
 		ns.UI.ShowHud()
 		ns.UI.UpdateHud()
+		if ns.UI.TimerCombatStart then
+			ns.UI.TimerCombatStart() -- the timers panel shows from the pull on
+		end
 		if ns.UI.UpdateTimerPanel then
-			ns.UI.UpdateTimerPanel() -- the timers panel stays put when a fight starts
+			ns.UI.UpdateTimerPanel()
 		end
 	end
 end
@@ -372,6 +375,9 @@ local function EndCombat()
 		return
 	end
 	state.inCombat = false
+	if ns.UI and ns.UI.TimerCombatEnd then
+		ns.UI.TimerCombatEnd() -- keep the timers panel up for 30 s more
+	end
 
 	local db = ns.db
 	local data

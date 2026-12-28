@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.12.1
+
+- The priest timers panel now only shows **in combat** and for **30 seconds after a fight ends** - it hides itself
+  after that and comes back on the next pull, so it stays out of the way while questing or between pulls
+  (`/sph demo` still previews it out of combat).
+
 ## 1.12.0
 
 - The Weakened Soul panel is now a generic **Priest timers** panel (`Timers.lua` replaces `Shield.lua`): it lists

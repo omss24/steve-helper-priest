@@ -66,7 +66,8 @@ mana the fight regenerated and how much mana you had before and after.
     the moment Weakened Soul drops.
   The row of anyone who currently **has** Weakened Soul is highlighted with a gold bar behind it (hotter orange in
   the last 3 s); after the debuff drops the row keeps a **blue** highlight while the shield itself (the absorb) is
-  still on that character. It follows the HUD when you drag it and shows the first 10 names in a raid.
+  still on that character. It only shows **in combat**, and stays up for 30 s after a fight ends so you can see
+  your last renews and shields drop. It follows the HUD when you drag it and shows the first 10 names in a raid.
 - **Large numbers are shortened** the way the game's own UI does: `980` stays `980`, then `1k`, `1.5k`,
   `12.8k`, `2.3m` — in the HUD, the combat and run reports, and the chat lines.
 - Keeps **per-character records**: best streak, best mana saved in one fight, lifetime mana saved, fights, best
@@ -181,6 +182,9 @@ Power Word: Shield leaves **Weakened Soul** on its target for 15 seconds — whi
 shielded again — and Renew runs for 15 seconds and can be refreshed any time. The panel under the HUD answers both
 questions for the whole group: **every party member is always listed** (you included), in alphabetical order, so the
 list never reshuffles and you never have to hunt for a name.
+
+The panel is **only visible in combat**, plus 30 s after a fight ends (then it hides itself, and a new fight brings it
+back); `/sph demo` bypasses that so you can preview it anywhere.
 
 Every row carries the character's **portrait** (`SetPortraitTexture`), the **class icon** (`UI-Classes-Circles` +
 `CLASS_ICON_TCOORDS`), the **role icon** (`UnitGroupRolesAssigned` -> the `groupfinder-icon-role-large-tank/heal/dps`
