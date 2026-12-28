@@ -20,16 +20,26 @@ local SHIELD_NAME = "Power Word: Shield" -- the absorb itself
 local RENEW_NAME = "Renew"               -- the heal over time
 local MENDING_NAME = "Prayer of Mending" -- the bouncing heal, one charge a jump
 
--- ranks, used only when the client cannot name the spell
-local SHIELD_RANKS = {
-	[17] = true, [592] = true, [600] = true, [3747] = true, [6065] = true, [6066] = true,
-	[10898] = true, [10899] = true, [10900] = true, [10901] = true, [25217] = true, [25218] = true,
-}
-local RENEW_RANKS = {
-	[139] = true, [6074] = true, [6075] = true, [6076] = true, [6077] = true, [6078] = true,
-	[10927] = true, [10928] = true, [10929] = true, [25315] = true,
-}
-local MENDING_RANKS = { [33076] = true, [48112] = true, [48113] = true }
+-- Every rank of a spell, from the spell table (WoW Forever uses its own spell
+-- IDs, e.g. Prayer of Mending is 401859 there) plus the retail IDs. Used only
+-- when the client cannot name the spell for us.
+local function rankSet(name, extra)
+	local out = {}
+	for _, id in ipairs(extra or {}) do
+		out[id] = true
+	end
+	if ns.HealRanks then
+		for _, id in ipairs(ns.HealRanks(name)) do
+			out[id] = true
+		end
+	end
+	return out
+end
+
+local SHIELD_RANKS = rankSet(SHIELD_NAME, { 17, 592, 600, 3747, 6065, 6066, 10898, 10899, 10900, 10901,
+	25217, 25218 })
+local RENEW_RANKS = rankSet(RENEW_NAME, { 139, 6074, 6075, 6076, 6077, 6078, 10927, 10928, 10929, 25315 })
+local MENDING_RANKS = rankSet(MENDING_NAME, { 33076, 48112, 48113 })
 
 local DEFAULT_WS = 15
 local DEFAULT_SHIELD = 30
@@ -156,6 +166,9 @@ local function isSpell(spellID, auraName, ranks, learned)
 	if name then
 		return name == auraName
 	end
+	if ns.HealName and ns.HealName(spellID) == auraName then
+		return true -- the spell table knows it even when the client cannot name it
+	end
 	return ranks[spellID] == true
 end
 
@@ -177,10 +190,14 @@ end
 -- the talent was never picked). A tracked aura counts as well, so the column
 -- shows up even when the client cannot answer the spell book question.
 function Timers.MendingKnown()
+	local now = GetTime()
 	for name, member in pairs(members) do
-		if member.mending.untilAt > GetTime() then
+		if member.mending.untilAt > now then
 			return true
 		end
+	end
+	if ns.KnowsHeal and ns.KnowsHeal(MENDING_NAME) then
+		return true
 	end
 	local fn = rawget(_G, "IsPlayerSpell") or rawget(_G, "IsSpellKnown")
 	if not fn then
@@ -389,6 +406,19 @@ local function memberFor(name, unit)
 	return member
 end
 
+-- Prayer of Mending sits on exactly one member and jumps when it heals, so
+-- whoever has it now is the only one who keeps it.
+local function clearMendingExcept(name)
+	for otherName, other in pairs(members) do
+		if otherName ~= name and other.mending.untilAt > 0 then
+			other.mending.untilAt = 0
+			other.mending.charges = nil
+			other.mending.exists = false
+			Timers.Debug(("mending jumped away from %s to %s"):format(tostring(otherName), tostring(name)), true)
+		end
+	end
+end
+
 -- One effect against its real aura: the aura sets the timer when the client
 -- shows it, our own cast timer stands when the client hides it. Returns the
 -- state the aura reported ("present" / "absent" / "unknown").
@@ -463,6 +493,7 @@ function Timers.OnCast(spellID, targetName)
 		castName and "yes" or "no, used the target"), true)
 	local member = memberFor(name, unitOf[name])
 	if mending then
+		clearMendingExcept(name)
 		member.mending.untilAt = now + mendingDuration
 		member.mending.castAt = now
 		member.mending.fromCast = true
@@ -500,6 +531,9 @@ local function syncMember(name, unit, now)
 	local mendingLen = learnDuration(member.mending, now)
 	if mendingLen then
 		mendingDuration = mendingLen
+	end
+	if mendingState == "present" then
+		clearMendingExcept(name) -- it jumped here, it is not on the old holder any more
 	end
 
 	local shieldState = syncEffect(member.shield, unit, now, SHIELD_NAME, "HELPFUL", inside, rangeKnown)
@@ -564,7 +598,23 @@ function Timers.RefreshUnit(unit)
 	if not name then
 		return
 	end
-	syncMember(name, unit, GetTime())
+	local now = GetTime()
+	local member = members[name]
+	local hadMending = member ~= nil and member.mending.untilAt > now
+	syncMember(name, unit, now)
+	if not hadMending then
+		return
+	end
+	if member and member.mending.untilAt > now then
+		return -- still on the same character
+	end
+	-- Prayer of Mending left this member: find the one it jumped to right now
+	-- instead of waiting for the next tick
+	for otherName, other in pairs(members) do
+		if otherName ~= name and other.unit then
+			syncMember(otherName, other.unit, now)
+		end
+	end
 end
 
 -- The absorb on a unit changed (UNIT_ABSORB_AMOUNT_CHANGED): if we think a

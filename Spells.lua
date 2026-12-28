@@ -78,6 +78,34 @@ function ns.HealName(spellID)
 	return info and info.name or nil
 end
 
+-- Every spell ID of one heal family (all ranks).
+function ns.HealRanks(name)
+	local ranks = HEALS[name]
+	local out = {}
+	if ranks then
+		for _, rank in ipairs(ranks) do
+			out[#out + 1] = rank[1]
+		end
+	end
+	return out
+end
+
+-- Is a heal family in the priest's spellbook? (No spellbook API on the
+-- character sheet here, so the client is asked about each rank.)
+function ns.KnowsHeal(name)
+	local fn = rawget(_G, "IsPlayerSpell") or rawget(_G, "IsSpellKnown")
+	if not fn then
+		return false
+	end
+	for _, id in ipairs(ns.HealRanks(name)) do
+		local ok, known = pcall(fn, id)
+		if ok and not ns.IsHidden(known) and known == true then
+			return true
+		end
+	end
+	return false
+end
+
 -- Mana returned by the talent: floor(base cost * pct / 100), as the server does.
 function ns.ManaGain(baseCost, pct)
 	if not baseCost or baseCost <= 0 or not pct or pct <= 0 then

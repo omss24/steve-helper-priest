@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.15.3
+
+- The MENDING column now shows **whenever you have Prayer of Mending**, instead of only while the heal was on
+  somebody: the talent check asked the client about the retail spell IDs, and WoW Forever uses its own
+  (`401859` / `1240826` / `1240827`), so the check always failed and the column came and went with the aura. The
+  ranks of Renew / Power Word: Shield / Prayer of Mending now come from the spell table too, so all three are
+  recognised even when the client cannot name a spell.
+- Prayer of Mending is tracked as **one member at a time** (it is one heal that jumps): seeing the aura on someone
+  clears it from the others, and when it leaves a member the rest of the party is checked right away instead of on
+  the next tick, so a fast bounce no longer shows it on the wrong row.
+
 ## 1.15.2
 
 - Fixed the `/sph demo` between-pulls panel ("Last heal: ...") staying on screen when the demo was run outside a
