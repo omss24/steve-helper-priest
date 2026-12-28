@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.14.1
+
+- The combat HUD shows **`Heals cast: N`** next to `Mana saved: N` (bottom right), the same label the HUD already uses
+  when Litany of Light is not learned - a running count of the heals cast this fight.
+
 ## 1.14.0
 
 - Heals are now classified **expensive** / **cheap**: **Lesser Heal** is the only cheap one, everything else is

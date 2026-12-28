@@ -27,7 +27,8 @@ mana the fight regenerated and how much mana you had before and after.
     (`84%   MANA from 96%`, the colour then comes from the change the addon can account for) - see
     [Mana before / after](#mana-before--after),
   - the **last heal** and whether it got the **mana discount** (`+N MANA`, or why not),
-  - the **mana saved** this fight.
+  - the **mana saved** this fight, with **`Heals cast: N`** next to it (the same label the HUD shows when Litany of
+    Light is not learned) - how many heals you cast this fight.
   - A `+N MANA` pop rises and fades on every discounted heal, and the mana delta pulses on each discount.
   - The **streak** is still counted in the background (it is part of the records and the combat report), it is
     just not shown on the live HUD.

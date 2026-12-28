@@ -25,7 +25,7 @@ local REPORT_FADE_OUT = 0.3 -- quick fade once a report is dismissed or its time
 
 local hud, titleText, rankText
 local manaHolder, manaValue, manaLabel
-local lastText, gainText, savedText
+local lastText, gainText, savedText, castsText
 local floatLabel, floatGroup, manaGroup
 local hudFadeIn, hudFadeOut
 
@@ -215,6 +215,13 @@ function UI.Create()
 	savedText:SetPoint("BOTTOMLEFT", 12, 12)
 	savedText:SetText("Mana saved: 0")
 
+	-- heals cast this fight, next to the mana saved (with the talent the mana
+	-- saved takes the corner, so the count moves to the other side)
+	castsText = newText(hud, 11, MUTED)
+	castsText:SetPoint("BOTTOMRIGHT", -12, 12)
+	castsText:SetJustifyH("RIGHT")
+	castsText:SetText("")
+
 	-- A "+N MANA" pop that rises and fades, like damage text.
 	floatLabel = newText(hud, 18, GREEN)
 	floatLabel:SetPoint("CENTER", hud, "TOP", 0, 4)
@@ -400,6 +407,7 @@ function UI.UpdateHud(st)
 	if not hasTalent then
 		gainText:SetText("")
 		savedText:SetText(("Heals cast: %d"):format(st.casts or 0))
+		castsText:SetText("")
 		return
 	end
 
@@ -417,6 +425,7 @@ function UI.UpdateHud(st)
 	end
 
 	savedText:SetText("Mana saved: " .. ns.FormatNumber(st.manaSaved or 0))
+	castsText:SetText(("Heals cast: %d"):format(st.casts or 0))
 end
 
 function UI.OnDiscount(name, gain, st)
