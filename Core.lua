@@ -650,8 +650,20 @@ local function ApplyHealCast(st, name, cost, now)
 	st.lastHeal = name
 
 	if not st.inCombat then
-		st.lastKind = nil
-		st.lastGain = 0
+		-- nothing is counted for the fight out here, but the previous-heal rule
+		-- still runs: the window that lingers after a fight shows whether the
+		-- heal just cast got the discount
+		st.lastCheap = ns.IsCheapHeal and ns.IsCheapHeal(name) == true
+		if (st.pct or 0) <= 0 then
+			st.lastKind = nil
+			st.lastGain = 0
+		elseif applied then
+			st.lastKind = "discount"
+			st.lastGain = ns.ManaGain(cost, st.pct)
+		else
+			st.lastKind = prev == nil and "first" or "same"
+			st.lastGain = 0
+		end
 		return applied
 	end
 
@@ -719,7 +731,10 @@ local function OnHealCast(spellID, sentTo)
 			ns.UI.UpdateIdleHud()
 		end
 		if ns.UI and ns.UI.UpdateHud then
-			ns.UI.UpdateHud(state) -- the lingering combat window shows the new last heal
+			ns.UI.UpdateHud(state) -- the lingering combat window shows the new last heal + bonus
+		end
+		if state.lastKind == "discount" and ns.UI and ns.UI.ShowGainPop then
+			ns.UI.ShowGainPop(state.lastGain)
 		end
 		return
 	end

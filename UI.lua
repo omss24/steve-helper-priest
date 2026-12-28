@@ -401,18 +401,40 @@ local function setLastHeal(name)
 	end
 end
 
+-- The "+N MANA" / "NO BONUS (...) line under the last heal.
+local function setGainText(st)
+	if (st.pct or 0) <= 0 then
+		gainText:SetText("")
+		return
+	end
+	if st.lastKind == "discount" then
+		gainText:SetText("+" .. ns.FormatNumber(st.lastGain or 0) .. " MANA")
+		setColor(gainText, GREEN)
+	elseif st.lastKind == "same" then
+		gainText:SetText("NO BONUS (same spell)")
+		-- a cheap spell (Lesser Heal) repeating is no mistake: no red for it
+		setColor(gainText, st.lastCheap and BLUE or RED)
+	elseif st.lastKind == "first" then
+		gainText:SetText("NO BONUS (first heal)")
+		setColor(gainText, MUTED)
+	else
+		gainText:SetText("")
+	end
+end
+
 function UI.UpdateHud(st)
 	st = st or ns.state
 	if not hud then
 		return
 	end
 	if st == ns.state and not st.inCombat then
-		-- the window lingers after a fight with its last numbers (the mana delta
-		-- does not follow the player around), but the last-heal line still shows
-		-- what was cast since
+		-- the window lingers after a fight with the fight's numbers (the mana
+		-- delta, mana saved and heals cast do not follow the player around), but
+		-- the last heal and its bonus still show what was cast since
 		if st.lastHeal then
 			setLastHeal(st.lastHeal)
 		end
+		setGainText(st)
 		return
 	end
 	local hasTalent = (st.pct or 0) > 0
@@ -479,35 +501,29 @@ function UI.UpdateHud(st)
 
 	setLastHeal(st.lastHeal)
 
+	setGainText(st)
+
 	if not hasTalent then
-		gainText:SetText("")
 		savedText:SetText(("Heals cast: %d"):format(st.casts or 0))
 		castsText:SetText("")
 		return
-	end
-
-	if st.lastKind == "discount" then
-		gainText:SetText("+" .. ns.FormatNumber(st.lastGain or 0) .. " MANA")
-		setColor(gainText, GREEN)
-	elseif st.lastKind == "same" then
-		gainText:SetText("NO BONUS (same spell)")
-		-- a cheap spell (Lesser Heal) repeating is no mistake: no red for it
-		setColor(gainText, st.lastCheap and BLUE or RED)
-	elseif st.lastKind == "first" then
-		gainText:SetText("NO BONUS (first heal)")
-		setColor(gainText, MUTED)
-	else
-		gainText:SetText("")
 	end
 
 	savedText:SetText("Mana saved: " .. ns.FormatNumber(st.manaSaved or 0))
 	castsText:SetText(("Heals cast: %d"):format(st.casts or 0))
 end
 
+function UI.ShowGainPop(gain)
+	if not hud or not hud:IsShown() then
+		return
+	end
+	showFloat("+" .. ns.FormatNumber(gain or 0) .. " MANA", GREEN)
+end
+
 function UI.OnDiscount(name, gain, st)
 	st = st or ns.state
 	UI.UpdateHud(st)
-	showFloat("+" .. ns.FormatNumber(gain or 0) .. " MANA", GREEN)
+	UI.ShowGainPop(gain)
 	pulseMana()
 end
 

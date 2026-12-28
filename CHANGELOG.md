@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.15.16
+
+- The **`+N MANA` / `NO BONUS` line no longer freezes when a fight ends**: in the window that lingers after combat
+  it now follows the heal you just cast, the same way the `Last heal:` line always did - the previous-heal rule
+  keeps running out of combat (a different heal shows its discount, the same spell shows `NO BONUS (same spell)`),
+  and a discount also pops the `+N MANA` float. The fight's own numbers (mana delta, `Mana saved:`, `Heals cast:`)
+  stay exactly as they were at the last cast, so nothing is counted twice.
+
 ## 1.15.15
 
 - The combat window (HUD + timers panel) now stays **10 s** after a fight instead of 30 s (`TIMER_LINGER`): it is

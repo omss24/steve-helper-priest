@@ -33,8 +33,10 @@ mana the fight regenerated and how much mana you had before and after.
   - the **mana saved** this fight, with **`Heals cast: N`** next to it (the same label the HUD shows when Litany of
     Light is not learned) - how many heals you cast this fight, at the bottom of the window.
   - A `+N MANA` pop rises and fades on every discounted heal, and the mana delta pulses on each discount.
-  - The window **stays 10 s after the fight ends** (the timers keep running, the numbers stay as they were at the
-    last cast), then fades out and the between-pulls panel takes the spot over.
+  - The window **stays 10 s after the fight ends** (the timers keep running, the mana delta / mana saved / heals
+    cast numbers stay as they were at the last cast, while the `Last heal:` line **and its `+N MANA` / `NO BONUS`
+    bonus** keep following the heals you cast after the fight, with the same `+N MANA` pop), then fades out and the
+    between-pulls panel takes the spot over.
   - The **streak** is still counted in the background (it is part of the records and the combat report), it is
     just not shown on the live HUD.
 - **In dungeons and raids, between pulls**: a small panel sits at the HUD's position (top-aligned with it, same
