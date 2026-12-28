@@ -321,6 +321,12 @@ local function RefreshIdleHud()
 	if not ns.UI or not ns.UI.ShowIdleHud then
 		return
 	end
+	-- the combat window (HUD + timers) stays 30 s after a fight: the between-pulls
+	-- panel waits until it is gone instead of sitting on top of it
+	if ns.UI.CombatWindowOpen and ns.UI.CombatWindowOpen() then
+		ns.UI.HideIdleHud()
+		return
+	end
 	if not state.enabled or state.inCombat or not ns.InDungeonOrRaid() then
 		ns.UI.HideIdleHud()
 		return
@@ -473,7 +479,8 @@ local function EndCombat()
 	end
 
 	if ns.UI then
-		ns.UI.HideHud()
+		-- the combat window stays up for 30 s with the timers (UI.HideHud comes
+		-- from the ticker once that window closes)
 		if data then
 			data.breakdown = ns.Meter and ns.Meter.Breakdown() or nil
 			data.regen = regen
@@ -499,12 +506,9 @@ local function EndCombat()
 	end
 
 	if ns.UI and ns.UI.ShowIdleHud then
-		-- the combat HUD fades out first, then the between-fights panel takes its place
-		C_Timer.After(0.45, function()
-			if not state.inCombat then
-				RefreshIdleHud()
-			end
-		end)
+		-- the between-fights panel takes the spot over once the combat window
+		-- (HUD + timers) has faded out; RefreshIdleHud waits for that
+		RefreshIdleHud()
 	end
 end
 
@@ -1028,6 +1032,9 @@ function handlers.PLAYER_LOGIN()
 					if ns.UI and ns.UI.UpdateTimerPanel then
 						ns.UI.UpdateTimerPanel()
 					end
+				end
+				if not state.inCombat then
+					RefreshIdleHud() -- the combat window may just have closed itself
 				end
 				if ns.Run and ns.Run.IsActive() and not PlayerIsGhost() then
 					ns.Run.SampleMana(state.inCombat)

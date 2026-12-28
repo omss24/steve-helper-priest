@@ -109,8 +109,11 @@ end
 -- ---------------------------------------------------------------------------
 
 local placeIdle
-local placeTimerPanel
+local buildTimerRows
 
+-- The window is anchored by its TOP edge (the saved spot is where the base
+-- window sits), so the timers table added under the HUD grows it downwards
+-- instead of pushing the mana line up off its place.
 local function placeHud()
 	if not hud then
 		return
@@ -119,8 +122,7 @@ local function placeHud()
 	local x = db and db.x or DEFAULT_X
 	local y = db and db.y or DEFAULT_Y
 	hud:ClearAllPoints()
-	hud:SetPoint("CENTER", UIParent, "CENTER", x, y)
-	placeTimerPanel()
+	hud:SetPoint("TOP", UIParent, "CENTER", x, y + HUD_H / 2)
 end
 
 local function saveHudPosition()
@@ -128,13 +130,14 @@ local function saveHudPosition()
 	if not db or not hud then
 		return
 	end
-	local cx, cy = hud:GetCenter()
+	local cx = hud:GetCenter()
+	local top = hud:GetTop()
 	local px, py = UIParent:GetCenter()
-	if cx and cy and px and py then
-		db.x, db.y = cx - px, cy - py
+	if cx and top and px and py then
+		db.x = cx - px
+		db.y = (top - py) - HUD_H / 2
 	end
 	placeIdle()
-	placeTimerPanel()
 end
 
 placeIdle = function()
@@ -282,7 +285,7 @@ function UI.Create()
 
 	placeHud()
 	placeIdle()
-	placeTimerPanel()
+	buildTimerRows()
 end
 
 function UI.ShowHud()
@@ -334,6 +337,11 @@ end
 function UI.UpdateHud(st)
 	st = st or ns.state
 	if not hud then
+		return
+	end
+	if st == ns.state and not st.inCombat then
+		-- the window lingers after a fight with its last numbers (the timers keep
+		-- updating, the mana delta does not follow the player around)
 		return
 	end
 	local hasTalent = (st.pct or 0) > 0
@@ -530,12 +538,12 @@ end
 
 local TIMER_ROW_STEP = 18
 local TIMER_MAX_ROWS = 10
-local TIMER_ROW_TOP = -28 -- y of the first row inside the panel
+local TIMER_ROW_TOP = -112 -- first row, right under the last-heal line of the HUD
 local TIMER_RENEW_OFFSET = -80 -- two columns: Renew sits this far left of Shield
 local TIMER_RENEW_OFFSET_3 = -124 -- three columns (with Prayer of Mending in between)
 local TIMER_MENDING_OFFSET = -62
 local CLASS_ICONS = "Interface\\TargetingFrame\\UI-Classes-Circles"
-local timerPanel, timerTitle, renewHeader, mendingHeader, shieldHeader
+local renewHeader, mendingHeader, shieldHeader
 local timerColumnsWide -- nil until the first update: are the three columns out?
 local timerRows = {}
 local clickButtons = {} -- [unit] = invisible secure button that targets that unit
@@ -581,7 +589,7 @@ local function classColor(classFile)
 end
 
 local TIMER_HEADER_SIZE = 16
-local TIMER_HEADER_Y = -7
+local TIMER_HEADER_Y = -90 -- the icon row sits under "Last heal", inside the HUD
 local RENEW_ICON_FILE = "Interface\\Icons\\Spell_Holy_Renew"
 local MENDING_ICON_FILE = "Interface\\Icons\\Spell_Holy_PrayerOfMendingtga"
 local SHIELD_ICON_FILE = "Interface\\Icons\\Spell_Holy_PowerWordShield"
@@ -613,33 +621,29 @@ local function newHeaderIcon(parent, spellID, fallback)
 	return tex
 end
 
-local function buildTimerPanel()
-	if timerPanel then
+-- The timers table lives inside the combat window (the HUD), under the
+-- "Last heal" line and above the "Mana saved" line.
+buildTimerRows = function()
+	if timerRows[1] or not hud then
 		return
 	end
-	timerPanel = createPanel("StevePriestHelperTimerFrame")
-	timerPanel:SetFrameStrata("MEDIUM")
-	timerPanel:SetSize(HUD_W, 60)
-	timerPanel:Hide()
-
-	timerTitle = newText(timerPanel, 12, GOLD)
-	timerTitle:SetPoint("TOPLEFT", 12, -9)
-	timerTitle:SetText("PRIEST TIMERS")
 
 	-- column headers: the spell's own icon over each value column
-	shieldHeader = newHeaderIcon(timerPanel, SHIELD_ICON_SPELL, SHIELD_ICON_FILE)
+	shieldHeader = newHeaderIcon(hud, SHIELD_ICON_SPELL, SHIELD_ICON_FILE)
 	shieldHeader:SetPoint("TOPRIGHT", -12, TIMER_HEADER_Y)
+	shieldHeader:Hide()
 
-	renewHeader = newHeaderIcon(timerPanel, RENEW_ICON_SPELL, RENEW_ICON_FILE)
+	renewHeader = newHeaderIcon(hud, RENEW_ICON_SPELL, RENEW_ICON_FILE)
 	renewHeader:SetPoint("TOPRIGHT", -12 + TIMER_RENEW_OFFSET, TIMER_HEADER_Y)
+	renewHeader:Hide()
 
 	-- Prayer of Mending sits between Renew and Shield, charges and time left
-	mendingHeader = newHeaderIcon(timerPanel, MENDING_ICON_SPELL, MENDING_ICON_FILE)
+	mendingHeader = newHeaderIcon(hud, MENDING_ICON_SPELL, MENDING_ICON_FILE)
 	mendingHeader:SetPoint("TOPRIGHT", -12 + TIMER_MENDING_OFFSET, TIMER_HEADER_Y)
 	mendingHeader:Hide()
 
 	for i = 1, TIMER_MAX_ROWS do
-		local row = CreateFrame("Frame", nil, timerPanel)
+		local row = CreateFrame("Frame", nil, hud)
 		row:SetSize(HUD_W - 24, 16)
 		row:SetPoint("TOPLEFT", 12, TIMER_ROW_TOP - (i - 1) * TIMER_ROW_STEP)
 
@@ -692,18 +696,6 @@ local function buildTimerPanel()
 	end
 end
 
-placeTimerPanel = function()
-	if not timerPanel then
-		return
-	end
-	local db = ns.db
-	local x = db and db.x or DEFAULT_X
-	local y = db and db.y or DEFAULT_Y
-	-- Top edge just below the combat HUD, so it follows the HUD when dragged.
-	timerPanel:ClearAllPoints()
-	timerPanel:SetPoint("TOP", UIParent, "CENTER", x, y - HUD_H / 2 - 6)
-end
-
 -- A clickable area over a row that targets that member. It is a secure action
 -- button (unit attribute fixed at creation, out of combat), so the click also
 -- works inside a fight, where the game blocks plain targeting.
@@ -742,7 +734,7 @@ local function clickButton(unit)
 			end
 		end)
 	end
-	frame:SetFrameLevel((timerPanel:GetFrameLevel() or 1) + 5)
+	frame:SetFrameLevel((hud and hud:GetFrameLevel() or 1) + 5)
 	frame:SetScript("OnEnter", function(self)
 		if GameTooltip and self.targetName then
 			GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -766,7 +758,7 @@ end
 local function placeClickButton(button, i)
 	local moved = pcall(function()
 		button:ClearAllPoints()
-		button:SetPoint("TOPLEFT", timerPanel, "TOPLEFT", 12, TIMER_ROW_TOP - (i - 1) * TIMER_ROW_STEP)
+		button:SetPoint("TOPLEFT", hud, "TOPLEFT", 12, TIMER_ROW_TOP - (i - 1) * TIMER_ROW_STEP)
 	end)
 	if not moved then
 		pcall(button.Hide, button)
@@ -834,9 +826,17 @@ local function placeTimerColumns(wide)
 	end
 end
 
+-- True while the combat window is up (a fight, or the 30 s after it).
+function UI.CombatWindowOpen()
+	return timerWindowOpen()
+end
+
 function UI.UpdateTimerPanel()
 	if not timerWindowOpen() then
 		UI.HideTimerPanel("combat window closed")
+		if hud and hud:IsShown() and not playerInCombat() then
+			UI.HideHud() -- the 30 s are up: the whole window fades out
+		end
 		return
 	end
 	local rows = ns.Timers and ns.Timers.Rows() or {}
@@ -847,8 +847,11 @@ function UI.UpdateTimerPanel()
 		UI.HideTimerPanel("no rows")
 		return
 	end
-	buildTimerPanel()
-	placeTimerPanel()
+	if not hud or not hud:IsShown() then
+		UI.HideTimerPanel("hud hidden")
+		return
+	end
+	buildTimerRows()
 	local wide = false
 	for _, row in ipairs(rows) do
 		if row.mendingLeft then
@@ -967,9 +970,14 @@ function UI.UpdateTimerPanel()
 			pcall(button.Hide, button)
 		end
 	end
+	-- the window grows by as many rows as are drawn
 	local okPanel, err = pcall(function()
-		timerPanel:SetSize(HUD_W, 30 + shown * TIMER_ROW_STEP + 6)
-		timerPanel:Show()
+		hud:SetSize(HUD_W, HUD_H + shown * TIMER_ROW_STEP)
+		if renewHeader then
+			renewHeader:Show()
+			shieldHeader:Show()
+			mendingHeader:SetShown(wide)
+		end
 	end)
 	if not okPanel and ns.RecordError then
 		ns.RecordError("timer panel", err)
@@ -977,11 +985,22 @@ function UI.UpdateTimerPanel()
 end
 
 function UI.HideTimerPanel(why)
-	if timerPanel and timerPanel:IsShown() then
-		timerPanel:Hide()
-		if ns.Timers and ns.Timers.DebugOn and ns.Timers.DebugOn() then
-			ns.Timers.Debug("panel hidden (" .. tostring(why or "?") .. ") " .. ns.Timers.Snapshot())
+	local hadRows = timerRows[1] and timerRows[1]:IsShown()
+	for i = 1, TIMER_MAX_ROWS do
+		if timerRows[i] and timerRows[i]:IsShown() then
+			timerRows[i]:Hide()
 		end
+	end
+	for _, header in ipairs({ renewHeader, mendingHeader, shieldHeader }) do
+		if header and header:IsShown() then
+			header:Hide()
+		end
+	end
+	if hud and hadRows then
+		pcall(hud.SetSize, hud, HUD_W, HUD_H)
+	end
+	if hadRows and ns.Timers and ns.Timers.DebugOn and ns.Timers.DebugOn() then
+		ns.Timers.Debug("panel hidden (" .. tostring(why or "?") .. ") " .. ns.Timers.Snapshot())
 	end
 	for _, button in pairs(clickButtons) do
 		pcall(button.Hide, button)

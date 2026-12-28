@@ -2,7 +2,7 @@
 ## Title: Steve Priest Helper
 ## Notes: Priest helper for World of Warcraft: Forever: last heal, live mana in combat, a party timers panel (Renew, Prayer of Mending and Power Word: Shield / Weakened Soul), a between-pulls last-heal panel in dungeons and raids, a combat report with mana before/after, healing breakdown and mana regen, and a dungeon/raid report (fights, run time, total healing, top heal, max streak, mana saved, avg mana).
 ## Author: Steve
-## Version: 1.14.1
+## Version: 1.15.0
 ## SavedVariablesPerCharacter: StevePriestHelperDB
 
 Util.lua

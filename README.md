@@ -27,9 +27,12 @@ mana the fight regenerated and how much mana you had before and after.
     (`84%   MANA from 96%`, the colour then comes from the change the addon can account for) - see
     [Mana before / after](#mana-before--after),
   - the **last heal** and whether it got the **mana discount** (`+N MANA`, or why not),
+  - the **party timers table** (see [Priest timers](#priest-timers)), right under the last-heal line,
   - the **mana saved** this fight, with **`Heals cast: N`** next to it (the same label the HUD shows when Litany of
-    Light is not learned) - how many heals you cast this fight.
+    Light is not learned) - how many heals you cast this fight, at the bottom of the window.
   - A `+N MANA` pop rises and fades on every discounted heal, and the mana delta pulses on each discount.
+  - The window **stays 30 s after the fight ends** (the timers keep running, the numbers stay as they were at the
+    last cast), then fades out and the between-pulls panel takes the spot over.
   - The **streak** is still counted in the background (it is part of the records and the combat report), it is
     just not shown on the live HUD.
 - **In dungeons and raids, between pulls**: a small panel sits at the HUD's position (top-aligned with it, same
@@ -59,9 +62,9 @@ mana the fight regenerated and how much mana you had before and after.
   Litany of Light the best streak, the mana saved and the discounted heals, plus the average mana (in fights
   and over the run) when the client allows reading it and the mana start -> end readings. It stays ~1 minute
   and fades out in 0.3 s once its time is up or you click it, like the combat report.
-- **Priest timers panel**: a small panel right under the combat HUD that lists **every party member, yourself
-  included** with **yourself on top and then the game's own party frame order** (party member 1, 2, 3, 4) — never
-  only the ones you happened to shield. Each row carries
+- **Priest timers**, inside the combat window: the table under the last-heal line lists **every party member,
+  yourself included** with **yourself on top and then the game's own party frame order** (party member 1, 2, 3, 4) —
+  never only the ones you happened to shield. Each row carries
   the character's **portrait**, **class icon**, **party role icon** (tank / healer / damage, as the game assigns it)
   and name in the class colour, then the columns (each headed by the spell's own icon: Renew, Prayer of Mending,
   Power Word: Shield):
@@ -74,8 +77,8 @@ mana the fight regenerated and how much mana you had before and after.
   The row of anyone who is currently **carrying your shield** is highlighted: **gold** behind it while they cannot
   be shielded again (hotter orange in the last 3 s), **blue** once Weakened Soul is gone but the absorb is still on
   them. A shield that is **used up by damage** drops the bar right away — the countdown stays only while Weakened
-  Soul is still running. It only shows **in combat**, and stays up for 30 s after a fight ends so you can see
-  your last renews and shields drop. It follows the HUD when you drag it and shows the first 10 names in a raid.
+  Soul is still running. It shows **in combat** and for the 30 s the window stays up after a fight ends, so you
+  can see your last renews and shields drop; a raid shows the first 10 members.
 - **Large numbers are shortened** the way the game's own UI does: `980` stays `980`, then `1k`, `1.5k`,
   `12.8k`, `2.3m` — in the HUD, the combat and run reports, and the chat lines.
 - Keeps **per-character records**: best streak, best mana saved in one fight, lifetime mana saved, fights, best
@@ -188,16 +191,19 @@ report goes away (click it, or after its minute) the dungeon report sample appea
 records. While the reports are up the **between-pulls panel** is shown as it looks in a dungeon, with just the
 spell you cast last (`Last heal: Flash Heal`).
 
-## Priest timers panel
+## Priest timers
 
 Power Word: Shield leaves **Weakened Soul** on its target for 15 seconds — while it is up that target cannot be
-shielded again — and Renew runs for 15 seconds and can be refreshed any time. The panel under the HUD answers both
-questions for the whole group: **every party member is always listed** (you included), **yourself first** and then
-the **same order as the game's own party frames** (`party1`, `party2`, ...; in a raid `raid1`, `raid2`, ... with you
-pulled to the top), so the panel lines up with the frames you already read and never reshuffles while you heal.
+shielded again — and Renew runs for 15 seconds and can be refreshed any time. The timers table lives **inside the
+combat window**, under the last-heal line and above `Mana saved`: the mana delta, the last spell, the party timers
+and `Mana saved / Heals cast` are one window, dragged and shown together. It answers both questions for the whole
+group: **every party member is always listed** (you included), **yourself first** and then the **same order as the
+game's own party frames** (`party1`, `party2`, ...; in a raid `raid1`, `raid2`, ... with you pulled to the top), so
+the table lines up with the frames you already read and never reshuffles while you heal.
 
-The panel is **only visible in combat**, plus 30 s after a fight ends (then it hides itself, and a new fight brings it
-back); `/sph demo` bypasses that so you can preview it anywhere.
+The window is **only visible in combat**, plus 30 s after a fight ends (the whole window lingers with the timers
+still running, then hides itself and a new fight brings it back); `/sph demo` bypasses that so you can preview it
+anywhere. The window grows downwards by one 18 px row per member, so the HUD lines never move.
 
 Every row carries the character's **portrait** (`SetPortraitTexture`), the **class icon** (`UI-Classes-Circles` +
 `CLASS_ICON_TCOORDS`), the **role icon** (`UnitGroupRolesAssigned` -> the `groupfinder-icon-role-large-tank/heal/dps`

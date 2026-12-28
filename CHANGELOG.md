@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.15.0
+
+- The timers panel and the combat HUD are now **one window**: `Steve Priest Helper` on top, then the live mana
+  delta, the last heal, the party timers table, and `Mana saved` / `Heals cast` at the bottom. No second frame to
+  drag around - move the window and everything moves with it.
+- The window grows downwards by one 18 px row per party member (it is anchored by its top edge now), so the mana
+  line, the last-heal line and the bottom line keep their places.
+- The whole window now stays **30 s after a fight ends** (with the timers still updating and the numbers frozen at
+  the fight's last cast), then fades out; the between-pulls panel waits for it instead of sitting on top of it.
+- `/sph demo` shows the merged window the same way.
+
 ## 1.14.1
 
 - The combat HUD shows **`Heals cast: N`** next to `Mana saved: N` (bottom right), the same label the HUD already uses
