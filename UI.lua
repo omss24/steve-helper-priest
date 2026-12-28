@@ -182,7 +182,7 @@ function UI.Create()
 
 	titleText = newText(hud, 12, GOLD)
 	titleText:SetPoint("TOPLEFT", 12, -9)
-	titleText:SetText("LITANY OF LIGHT")
+	titleText:SetText("Steve Priest Helper")
 
 	rankText = newText(hud, 11, GOLD)
 	rankText:SetPoint("TOPRIGHT", -12, -9)

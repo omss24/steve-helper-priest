@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.8
+
+- The combat HUD is now titled `Steve Priest Helper` instead of `LITANY OF LIGHT` (the talent rank stays on the
+  right side of the title line).
+
 ## 1.12.7
 
 - `/sph demo` now also shows the dungeon between-pulls panel while the combat report (and the dungeon report after

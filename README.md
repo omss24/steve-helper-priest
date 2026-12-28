@@ -20,7 +20,7 @@ mana the fight regenerated and how much mana you had before and after.
   shows everything that does not need it — the last heal, the live mana change, mana before/after combat, the
   healing breakdown and the mana regen — and the report drops the MAX STREAK / MANA SAVED columns.
 - Tracks the last healing spell cast — the talent's "previous heal" (ranks of one spell count as the same spell).
-- **While in combat** it shows:
+- **While in combat** it shows (the panel is titled `Steve Priest Helper`, with your Litany of Light rank on the right):
   - the **live mana** since the fight started, coloured **red** while you are below the mana you started the
     fight with and **blue** while you are above it: the change in percent (`-13%` / `+4%`) when the client
     lets addons read mana as numbers, otherwise the current mana % next to the mana % you started the fight at
