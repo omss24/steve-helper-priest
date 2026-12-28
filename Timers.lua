@@ -1,0 +1,677 @@
+local _, ns = ...
+
+-- Priest timers: what the party is carrying from you, right under the combat
+-- HUD. Every party member (you included) gets a row:
+--
+--   RENEW   seconds left on your Renew, or "-" when it is not on them
+--   SHIELD  seconds until Power Word: Shield can be used again (Weakened Soul),
+--           or READY once it can be
+--
+-- The row is highlighted while Weakened Soul is up (gold, hotter in the last
+-- seconds) or, once the debuff is gone, while the shield's absorb is still on
+-- the character (blue). The addon times its own casts and corrects them
+-- against the real auras whenever the client lets addons read auras (Forever
+-- hides them in fights).
+local Timers = {}
+ns.Timers = Timers
+
+local WS_NAME = "Weakened Soul"          -- debuff, blocks the next shield
+local SHIELD_NAME = "Power Word: Shield" -- the absorb itself
+local RENEW_NAME = "Renew"               -- the heal over time
+
+-- ranks, used only when the client cannot name the spell
+local SHIELD_RANKS = {
+	[17] = true, [592] = true, [600] = true, [3747] = true, [6065] = true, [6066] = true,
+	[10898] = true, [10899] = true, [10900] = true, [10901] = true, [25217] = true, [25218] = true,
+}
+local RENEW_RANKS = {
+	[139] = true, [6074] = true, [6075] = true, [6076] = true, [6077] = true, [6078] = true,
+	[10927] = true, [10928] = true, [10929] = true, [25315] = true,
+}
+
+local DEFAULT_WS = 15
+local DEFAULT_SHIELD = 30
+local DEFAULT_RENEW = 15
+local SETTLE = 1.5 -- a fresh cast is not called "gone" before the aura can show up
+local REFRESH_INTERVAL = 0.5 -- UNIT_AURA fires a lot; the timers do not need it that often
+
+local members = {} -- [name] = { name, unit, ws, shield, renew }
+local wsDuration, shieldDuration, renewDuration = DEFAULT_WS, DEFAULT_SHIELD, DEFAULT_RENEW
+local lastRefresh = 0
+local spellNames = {} -- [spellID] = name, or false when the client knows none
+local learnedShield = {} -- spellIDs seen to put Weakened Soul on a target
+local lastCast -- the last cast on a group member, for /sph timers and for learning
+local demo -- rows for /sph demo, or nil
+local debugOn = false -- /sph debug: say what the tracker sees in chat
+local lastLogAt = 0
+local lastReport = {} -- [key] = time of the last one-shot report
+local RING_MAX = 150 -- lines kept in the saved variables (StevePriestHelperDB.shieldLog)
+
+-- Keeps the last lines in the saved variables (readable on disk after a
+-- /reload: WTF/Account/<account>/<realm>/<character>/SavedVariables/
+-- steve-priest-helper.lua, field shieldLog) so a bug report needs no copying.
+local function ringAdd(line)
+	local db = ns.db
+	if not db then
+		return
+	end
+	local log = db.shieldLog
+	if type(log) ~= "table" then
+		log = {}
+		db.shieldLog = log
+	end
+	log[#log + 1] = line
+	while #log > RING_MAX do
+		table.remove(log, 1)
+	end
+end
+
+local function stamp(msg)
+	local clock = date and date("%H:%M:%S") or ("+%.1fs"):format(GetTime())
+	return clock .. "  " .. tostring(msg)
+end
+
+function Timers.SetDebug(on)
+	debugOn = on and true or false
+	ringAdd(stamp(debugOn and "--- debug on ---" or "--- debug off ---"))
+	return debugOn
+end
+
+function Timers.DebugOn()
+	return debugOn
+end
+
+-- Throttled so a burst of aura events cannot flood the chat; state changes
+-- (cast, dropped, cleared) pass keep = true and are always said.
+function Timers.Debug(msg, keep)
+	if not debugOn then
+		return
+	end
+	local now = GetTime()
+	if not keep and now - lastLogAt < 0.2 then
+		return
+	end
+	lastLogAt = now
+	local line = stamp(msg)
+	ringAdd(line)
+	if ns.Print then
+		ns.Print("|cff9c9488[timers]|r " .. tostring(msg))
+	end
+end
+
+-- Something that should never happen: said once per 10 s even without the
+-- debug toggle, so it cannot be missed.
+function Timers.ReportOnce(key, msg)
+	local now = GetTime()
+	if lastReport[key] and now - lastReport[key] < 10 then
+		return
+	end
+	lastReport[key] = now
+	ringAdd(stamp("REPORT " .. tostring(msg)))
+	if ns.Print then
+		ns.Print("|cffff7366[timers]|r " .. tostring(msg) .. "  (/sph debug on)")
+	end
+end
+
+local function spellName(spellID)
+	local cached = spellNames[spellID]
+	if cached ~= nil then
+		return cached or nil
+	end
+	local name
+	local C_Spell = rawget(_G, "C_Spell")
+	if C_Spell and C_Spell.GetSpellName then
+		local ok, value = pcall(C_Spell.GetSpellName, spellID)
+		if ok and type(value) == "string" and not ns.IsHidden(value) then
+			name = value
+		end
+	end
+	if not name then
+		local info = rawget(_G, "GetSpellInfo")
+		if info then
+			local ok, value = pcall(info, spellID)
+			if ok and type(value) == "string" and not ns.IsHidden(value) then
+				name = value
+			end
+		end
+	end
+	spellNames[spellID] = name or false
+	return name
+end
+
+local function isSpell(spellID, auraName, ranks, learned)
+	if spellID == nil or ns.IsHidden(spellID) then
+		return false
+	end
+	if learned[spellID] then
+		return true
+	end
+	local name = spellName(spellID)
+	if name then
+		return name == auraName
+	end
+	return ranks[spellID] == true
+end
+
+-- True when the cast spell is Power Word: Shield / Renew (any rank).
+function Timers.IsShieldSpell(spellID)
+	return isSpell(spellID, SHIELD_NAME, SHIELD_RANKS, learnedShield)
+end
+
+function Timers.IsRenewSpell(spellID)
+	return isSpell(spellID, RENEW_NAME, RENEW_RANKS, {})
+end
+
+local function unitName(unit)
+	local fn = rawget(_G, "UnitName")
+	if not fn then
+		return nil
+	end
+	local ok, name = pcall(fn, unit)
+	if not ok or type(name) ~= "string" or ns.IsHidden(name) then
+		return nil
+	end
+	return name
+end
+
+-- Every group member the addon can see, player included, with their names.
+local function groupNames()
+	local names = {}
+	local inGroup = rawget(_G, "IsInGroup")
+	if inGroup then
+		local ok, grouped = pcall(inGroup)
+		-- only a plain "no" ends it here; a secret answer just means the client
+		-- will not say (in a fight), so the unit tokens are probed below
+		if ok and not ns.IsHidden(grouped) and grouped == false then
+			return names, {}
+		end
+	end
+	local isRaid = false
+	local raid = rawget(_G, "IsInRaid")
+	if raid then
+		local ok, value = pcall(raid)
+		isRaid = ok and not ns.IsHidden(value) and value == true
+	end
+	local count = 0
+	local numMembers = rawget(_G, "GetNumGroupMembers")
+	if numMembers then
+		local ok, value = pcall(numMembers)
+		if ok and not ns.IsHidden(value) then
+			count = tonumber(value) or 0
+		end
+	end
+	local units = {}
+	if isRaid and count > 0 then
+		for i = 1, count do
+			units[#units + 1] = "raid" .. i
+		end
+	elseif count > 0 then
+		units[#units + 1] = "player"
+		for i = 1, math.max(count - 1, 0) do
+			units[#units + 1] = "party" .. i
+		end
+	else
+		-- the group size is unreadable right now: try the party tokens anyway
+		units[#units + 1] = "player"
+		for i = 1, 4 do
+			units[#units + 1] = "party" .. i
+		end
+		for i = 1, 40 do
+			units[#units + 1] = "raid" .. i
+		end
+	end
+	local unitOf = {}
+	for _, unit in ipairs(units) do
+		local name = unitName(unit)
+		if name and not unitOf[name] then
+			unitOf[name] = unit
+			names[#names + 1] = name
+		end
+	end
+	return names, unitOf
+end
+
+-- The group member a name belongs to, whatever case the cast event used.
+local function matchGroupName(name, unitOf)
+	if not name then
+		return nil
+	end
+	if unitOf[name] then
+		return name
+	end
+	local lower = name:lower()
+	for groupName in pairs(unitOf) do
+		if groupName:lower() == lower then
+			return groupName
+		end
+	end
+end
+
+-- Is the client able to see this unit's auras at all? A party member out of
+-- range has no readable auras at all, which must not look like "it is gone".
+local function inRange(unit)
+	if unit == "player" then
+		return true, true
+	end
+	local fn = rawget(_G, "UnitInRange")
+	if not fn then
+		return nil, false
+	end
+	local ok, inside, checked = pcall(fn, unit)
+	if not ok or ns.IsHidden(checked) or checked ~= true or ns.IsHidden(inside) then
+		return nil, false
+	end
+	return inside == true, true
+end
+
+-- An aura on a unit: seconds left and "present", nil and "absent", or nil and
+-- "unknown" when the client hides auras (boss fights, PvP).
+local function readAura(unit, name, filter)
+	local auras = rawget(_G, "C_UnitAuras")
+	local lookup = auras and auras.GetAuraDataBySpellName
+	if not lookup then
+		return nil, "unknown"
+	end
+	local value, returned
+	local ok = pcall(function()
+		local function collect(...)
+			returned = select("#", ...)
+			value = ...
+		end
+		collect(lookup(unit, name, filter))
+	end)
+	if not ok or (returned or 0) == 0 then
+		return nil, "unknown"
+	end
+	if value == nil then
+		return nil, "absent"
+	end
+	if type(value) ~= "table" or ns.IsHidden(value) then
+		return nil, "unknown"
+	end
+	local expires
+	local okField = pcall(function()
+		expires = value.expirationTime
+	end)
+	if not okField or expires == nil or ns.IsHidden(expires) or type(expires) ~= "number" then
+		return nil, "unknown"
+	end
+	if expires <= 0 then
+		-- the client gave no expiration time (0 = runs forever, or it is not
+		-- telling us): keep our own timer instead of ending it right here
+		return nil, "unknown"
+	end
+	local left = expires - GetTime()
+	if left <= 0 or left > 300 then
+		return nil, "unknown" -- an expired or nonsense time is no use either
+	end
+	return left, "present"
+end
+
+local function newEffect()
+	return { untilAt = 0, castAt = 0, fromCast = false, seen = false }
+end
+
+local function memberFor(name, unit)
+	local member = members[name]
+	if not member then
+		member = { name = name, ws = newEffect(), shield = newEffect(), renew = newEffect() }
+		members[name] = member
+	end
+	if unit then
+		member.unit = unit -- never forget a unit we already know
+	end
+	return member
+end
+
+-- One effect against its real aura: the aura sets the timer when the client
+-- shows it, our own cast timer stands when the client hides it. Returns the
+-- state the aura reported ("present" / "absent" / "unknown").
+local function syncEffect(effect, unit, now, auraName, filter, inside, rangeKnown)
+	local secs, state = readAura(unit, auraName, filter)
+	if state == "present" and secs then
+		effect.untilAt = now + secs
+		effect.seen = true
+		return "present"
+	end
+	if state == "absent" then
+		local absent = inside
+		if not rangeKnown then
+			-- cannot check the distance: only trust "absent" once it was seen
+			absent = effect.seen == true
+		end
+		if absent then
+			effect.untilAt = 0
+			effect.seen = false
+			return "absent"
+		end
+	end
+	return state
+end
+
+-- Just after our own cast the aura still runs its full time: learn the length.
+local function learnDuration(effect, now)
+	if effect.fromCast and effect.untilAt > now and now - effect.castAt <= 2.5 then
+		effect.fromCast = false
+		local total = effect.untilAt - effect.castAt
+		if total >= 3 and total <= 120 then
+			return total
+		end
+	end
+end
+
+-- Power Word: Shield or Renew went off on a target: its timer starts right
+-- here, so the panel switches on the cast itself. targetName is the cast
+-- event's target and only passed when it belongs to this cast (instant casts
+-- do not always send it); the current target is the fallback.
+function Timers.OnCast(spellID, targetName)
+	local now = GetTime()
+	local castName = type(targetName) == "string" and not ns.IsHidden(targetName) and targetName ~= ""
+		and targetName or nil
+	local renew = Timers.IsRenewSpell(spellID)
+	local shield = not renew and Timers.IsShieldSpell(spellID)
+	if not renew and not shield then
+		-- remember it: if Weakened Soul shows up on that target right after, the
+		-- spell was a Power Word: Shield the client could not name for us
+		lastCast = { spellID = spellID, name = castName or unitName("target"), at = now }
+		return false
+	end
+	local _, unitOf = groupNames()
+	local name = matchGroupName(castName, unitOf) or matchGroupName(unitName("target"), unitOf)
+		or castName or unitName("target")
+	local kind = renew and "renew" or "shield"
+	if not name then
+		lastCast = { spellID = spellID, at = now, kind = kind, spell = spellName(spellID) }
+		return false
+	end
+	lastCast = { spellID = spellID, name = name, at = now, kind = kind, spell = spellName(spellID) }
+	Timers.Debug(("cast %s %s on %s (unit %s, from cast event: %s)"):format(
+		kind, tostring(spellID), tostring(name), tostring(unitOf[name]),
+		castName and "yes" or "no, used the target"), true)
+	local member = memberFor(name, unitOf[name])
+	if renew then
+		member.renew.untilAt = now + renewDuration
+		member.renew.castAt = now
+		member.renew.fromCast = true
+	else
+		member.ws.untilAt = now + wsDuration
+		member.ws.castAt = now
+		member.ws.fromCast = true
+		member.shield.untilAt = now + shieldDuration
+		member.shield.castAt = now
+		member.shield.fromCast = true
+	end
+	return true
+end
+
+-- One member against its real auras.
+local function syncMember(name, unit, now)
+	local member = memberFor(name, unit)
+	local inside, rangeKnown = inRange(unit)
+
+	local renewState = syncEffect(member.renew, unit, now, RENEW_NAME, "HELPFUL", inside, rangeKnown)
+	local renewLen = learnDuration(member.renew, now)
+	if renewLen then
+		renewDuration = renewLen
+	end
+
+	local shieldState = syncEffect(member.shield, unit, now, SHIELD_NAME, "HELPFUL", inside, rangeKnown)
+	local shieldLen = learnDuration(member.shield, now)
+	if shieldLen then
+		shieldDuration = shieldLen
+	end
+
+	-- a cast we could not name that just put Weakened Soul here was a shield
+	if member.ws.untilAt <= now then
+		local cast = lastCast
+		if cast and cast.spellID and not cast.kind and cast.name and cast.name:lower() == name:lower()
+			and now - cast.at <= 2.5 then
+			local _, state = readAura(unit, WS_NAME, "HARMFUL")
+			if state == "present" then
+				learnedShield[cast.spellID] = true
+				cast.kind = "shield"
+			end
+		end
+	end
+
+	local wsState = syncEffect(member.ws, unit, now, WS_NAME, "HARMFUL", inside, rangeKnown)
+	local wsLen = learnDuration(member.ws, now)
+	if wsLen then
+		wsDuration = wsLen
+	end
+	if shieldState == "present" and wsState == "unknown" and member.ws.untilAt <= now then
+		-- the shield is up and the client hides Weakened Soul (a fight): keep a
+		-- timer of our own instead of showing READY while it is really blocked
+		member.ws.untilAt = now + wsDuration
+	end
+	Timers.Debug(("%s: renew %s, shield %s, ws %s"):format(tostring(name), tostring(renewState),
+		tostring(shieldState), tostring(wsState)))
+end
+
+-- The shield absorbed (or lost) damage / an aura changed: look at that member
+-- at once instead of waiting for the next tick.
+function Timers.RefreshUnit(unit)
+	if type(unit) ~= "string" or ns.IsHidden(unit) then
+		return
+	end
+	local name = unitName(unit)
+	if not name then
+		return
+	end
+	syncMember(name, unit, GetTime())
+end
+
+-- Sync every member with its real auras and drop the ones that left the group.
+function Timers.Refresh()
+	local now = GetTime()
+	if now - lastRefresh < REFRESH_INTERVAL then
+		return
+	end
+	lastRefresh = now
+	local names, unitOf = groupNames()
+	if not demo then
+		-- ns.PartyState(): true / false, or nil when the client hands IsInGroup
+		-- out as a secret value (it does in a fight) - then nothing is dropped
+		local grouped = nil
+		if ns.PartyState then
+			grouped = ns.PartyState()
+		end
+		if grouped == false then
+			for name in pairs(members) do
+				Timers.Debug(("dropped %s: not in a group any more"):format(tostring(name)), true)
+				members[name] = nil
+			end
+		elseif grouped and #names >= 2 then
+			for name in pairs(members) do
+				if not unitOf[name] then
+					Timers.Debug(("dropped %s: not in the group (%s)"):format(
+						tostring(name), table.concat(names, ",")), true)
+					members[name] = nil
+				end
+			end
+		else
+			-- in a group but the client hands out no member names (it hides
+			-- group data in a fight): dropping them here would empty the panel
+			local kept = 0
+			for _ in pairs(members) do
+				kept = kept + 1
+			end
+			if kept > 0 then
+				Timers.Debug(("kept %d entries: the group members could not be read"):format(kept))
+			end
+		end
+	end
+	for _, name in ipairs(names) do
+		syncMember(name, unitOf[name], now)
+	end
+end
+
+local function makeRow(name, unit, member, now)
+	local row = { name = name, unit = unit }
+	if member then
+		if member.renew.untilAt > now then
+			row.renewLeft = member.renew.untilAt - now
+		end
+		if member.ws.untilAt > now then
+			row.shieldLeft = member.ws.untilAt - now
+		end
+		row.shieldUp = member.shield.untilAt > now
+	end
+	return row
+end
+
+-- Rows for the panel: every group member (you included) in alphabetical order,
+-- plus anyone still tracked when the client hides the group list.
+function Timers.Rows()
+	local now = GetTime()
+	local rows = {}
+	if demo then
+		for _, row in ipairs(demo) do
+			local age = now - row.at
+			rows[#rows + 1] = {
+				name = row.name,
+				unit = row.unit,
+				class = row.class,
+				role = row.role,
+				renewLeft = row.renew and (row.renew - age) or nil,
+				shieldLeft = row.shield and (row.shield - age) or nil,
+				shieldUp = row.shieldUp == true,
+			}
+		end
+	else
+		local names, unitOf = groupNames()
+		local listed = {}
+		for _, name in ipairs(names) do
+			listed[name] = true
+			rows[#rows + 1] = makeRow(name, unitOf[name], members[name] or memberFor(name, unitOf[name]), now)
+		end
+		for name, member in pairs(members) do
+			if not listed[name] then
+				rows[#rows + 1] = makeRow(name, member.unit, member, now)
+			end
+		end
+	end
+	table.sort(rows, function(a, b)
+		local an, bn = a.name:lower(), b.name:lower()
+		if an ~= bn then
+			return an < bn
+		end
+		return a.name < b.name
+	end)
+	return rows
+end
+
+-- Sample rows for /sph demo (they count down like the real ones).
+function Timers.SetDemo(list)
+	if not list then
+		demo = nil
+		return
+	end
+	local now = GetTime()
+	demo = {}
+	for _, row in ipairs(list) do
+		demo[#demo + 1] = {
+			name = row.name,
+			renew = row.renew,
+			shield = row.shield,
+			shieldUp = row.shieldUp,
+			unit = row.unit,
+			class = row.class,
+			role = row.role,
+			at = now,
+		}
+	end
+end
+
+function Timers.Clear()
+	if not Timers.IsEmpty() then
+		Timers.Debug("cleared (" .. Timers.Snapshot() .. ")", true)
+	end
+	for name in pairs(members) do
+		members[name] = nil
+	end
+	demo = nil
+end
+
+function Timers.IsEmpty()
+	return demo == nil and next(members) == nil
+end
+
+-- One line with everything the tracker holds right now.
+function Timers.Snapshot()
+	local now = GetTime()
+	local names, unitOf = groupNames()
+	local parts, count = {}, 0
+	for name, member in pairs(members) do
+		count = count + 1
+		local unit = member.unit or unitOf[name]
+		local wsSecs, wsState, shSecs, shState, rnSecs, rnState = nil, "no unit", nil, "no unit", nil, "no unit"
+		if unit then
+			wsSecs, wsState = readAura(unit, WS_NAME, "HARMFUL")
+			shSecs, shState = readAura(unit, SHIELD_NAME, "HELPFUL")
+			rnSecs, rnState = readAura(unit, RENEW_NAME, "HELPFUL")
+		end
+		parts[#parts + 1] = ("%s unit=%s ws=%s/%s sh=%s/%s rn=%s/%s wsLeft=%+.1f shLeft=%+.1f renewLeft=%+.1f"):format(
+			tostring(name), tostring(unit),
+			wsSecs and ("%.1f"):format(wsSecs) or "-", tostring(wsState),
+			shSecs and ("%.1f"):format(shSecs) or "-", tostring(shState),
+			rnSecs and ("%.1f"):format(rnSecs) or "-", tostring(rnState),
+			member.ws.untilAt - now, member.shield.untilAt - now, member.renew.untilAt - now)
+	end
+	table.sort(parts)
+	return ("entries=%d group=%s%s%s"):format(count,
+		#names > 0 and table.concat(names, ",") or "none",
+		#parts > 0 and " | " or "", table.concat(parts, "; "))
+end
+
+-- How many debug lines are waiting in the saved variables.
+function Timers.LogCount()
+	local db = ns.db
+	return db and type(db.shieldLog) == "table" and #db.shieldLog or 0
+end
+
+-- For /sph timers.
+function Timers.Describe()
+	local rows = Timers.Rows()
+	local names, unitOf = groupNames()
+	local readable, hidden = false, false
+	for _, name in ipairs(names) do
+		local _, state = readAura(unitOf[name], WS_NAME, "HARMFUL")
+		if state == "unknown" then
+			hidden = true
+		else
+			readable = true
+		end
+	end
+	local parts = {}
+	for _, row in ipairs(rows) do
+		local renew = row.renewLeft and ("%ds"):format(math.ceil(row.renewLeft)) or "-"
+		local shield
+		if row.shieldLeft then
+			shield = ("%ds"):format(math.ceil(row.shieldLeft))
+		else
+			shield = row.shieldUp and "READY (shield up)" or "READY"
+		end
+		parts[#parts + 1] = ("%s renew=%s shield=%s"):format(tostring(row.name), renew, shield)
+	end
+	local listed = #parts > 0 and table.concat(parts, "; ") or "nobody in the group"
+	local aura
+	if readable and hidden then
+		aura = "partly readable"
+	elseif readable then
+		aura = "readable"
+	elseif hidden then
+		aura = "hidden by the client"
+	else
+		aura = "no group to check"
+	end
+	local cast = "no cast seen yet"
+	if lastCast then
+		cast = ("last cast: spell %s%s on %s - %s"):format(
+			tostring(lastCast.spellID), lastCast.spell and (' "' .. lastCast.spell .. '"') or "",
+			tostring(lastCast.name or "?"), tostring(lastCast.kind or "not a shield or renew"))
+	end
+	return ("Priest timers (ws %ds, shield %ds, renew %ds): %s - auras %s; %s\n%s\ndebug log: %d lines saved"):format(
+		math.floor(wsDuration + 0.5), math.floor(shieldDuration + 0.5), math.floor(renewDuration + 0.5),
+		listed, aura, cast, Timers.Snapshot(), Timers.LogCount())
+end

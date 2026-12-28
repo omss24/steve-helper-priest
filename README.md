@@ -56,15 +56,17 @@ mana the fight regenerated and how much mana you had before and after.
   Litany of Light the best streak, the mana saved and the discounted heals, plus the average mana (in fights
   and over the run) when the client allows reading it and the mana start -> end readings. It stays ~1 minute
   and fades out in 0.3 s once its time is up or you click it, like the combat report.
-- **Weakened Soul tracker** for Power Word: Shield: a small panel right under the combat HUD lists every party
-  member you shielded — their **portrait**, **class icon**, **party role icon** (tank / healer / damage, as the game
-  assigns it) and name in the class colour, with the seconds left on
-  their Weakened Soul debuff (`Tank 8s`, gold in the last 3 s) and a green `READY` the moment the debuff drops.
+- **Priest timers panel**: a small panel right under the combat HUD that lists **every party member, yourself
+  included**, always in the same alphabetical order — never only the ones you happened to shield. Each row carries
+  the character's **portrait**, **class icon**, **party role icon** (tank / healer / damage, as the game assigns it)
+  and name in the class colour, then two columns:
+  - `RENEW` — seconds left on your Renew on that character (`12s` in green, gold in the last 3 s), or `-` when they
+    do not have it.
+  - `SHIELD` — seconds until you can shield them again (`8s` in white, gold in the last 3 s), or a green `READY`
+    the moment Weakened Soul drops.
   The row of anyone who currently **has** Weakened Soul is highlighted with a gold bar behind it (hotter orange in
-  the last 3 s), so it reads at a glance who is still on cooldown and who is free to shield. Once the debuff drops
-  the row says `READY` — and keeps a **blue** highlight while the shield itself (the absorb) is still on that
-  character, so you can see at a glance who is free to re-shield but still carrying your shield. It follows the HUD when you drag it, lists up to 6 people,
-  and leaves a `READY` row up for 15 s before removing it.
+  the last 3 s); after the debuff drops the row keeps a **blue** highlight while the shield itself (the absorb) is
+  still on that character. It follows the HUD when you drag it and shows the first 10 names in a raid.
 - **Large numbers are shortened** the way the game's own UI does: `980` stays `980`, then `1k`, `1.5k`,
   `12.8k`, `2.3m` — in the HUD, the combat and run reports, and the chat lines.
 - Keeps **per-character records**: best streak, best mana saved in one fight, lifetime mana saved, fights, best
@@ -95,8 +97,8 @@ Then `/reload` in game (or restart the client).
 | `/sph demo` | Preview the HUD and the combat report out of combat, then the dungeon report once the combat report goes away (does not touch records). Shows the talent version when you have Litany of Light, or the heals + mana version without it |
 | `/sph meter` | Show the game's damage meter numbers for the current session (per-spell healing, surplus/overheal) |
 | `/sph regen` | Show your current mana regen rates (outside / inside the 5-second rule) |
-| `/sph shield` (or `/sph ws`) | Show the Weakened Soul timers, the aura state per member, the last cast and the full tracked state |
-| `/sph debug` (or `/sph shieldlog`) | Print every Weakened Soul panel refresh in chat - for bug reports (toggle) |
+| `/sph timers` (or `/sph shield`, `/sph ws`) | Show the Renew / shield timers per party member, the aura state, the last cast and the full tracked state |
+| `/sph debug` (or `/sph shieldlog`) | Print every timers panel refresh in chat - for bug reports (toggle) |
 | `/sph errors` | Show any Lua error the addon caught this session (also the last one saved) |
 | `/sph diag` | What the client lets the addon read (mana secret or plain, regen, instance) - for bug reports |
 | `/sph run` | Show the last dungeon / raid report again |
@@ -173,17 +175,21 @@ from the game's damage meter per fight, so a run without the meter simply shows 
 report goes away (click it, or after its minute) the dungeon report sample appears - without touching your
 records.
 
-## Weakened Soul tracker
+## Priest timers panel
 
 Power Word: Shield leaves **Weakened Soul** on its target for 15 seconds — while it is up that target cannot be
-shielded again. The panel under the HUD shows who is on cooldown: every row carries the character's **portrait**
-(`SetPortraitTexture`), the **class icon** (`UI-Classes-Circles` + `CLASS_ICON_TCOORDS`), the **role icon**
-(`UnitGroupRolesAssigned` -> the `groupfinder-icon-role-large-tank/heal/dps` atlas; no icon when the game has no
-role assigned) and the name in the **class colour**, then the timer — `Tank 8s` in white (gold in the last 3 seconds), or `Tank READY` in green once
-the debuff is gone (kept up for 15 s so you notice). While Weakened Soul is on a character their whole row is
-highlighted (gold, turning orange in the last 3 s). After Weakened Soul drops the row turns `READY` and keeps a
-**blue** highlight while the Power Word: Shield absorb is still on that character (the buff outlasts the debuff);
-`READY` rows with no shield left are plain.
+shielded again — and Renew runs for 15 seconds and can be refreshed any time. The panel under the HUD answers both
+questions for the whole group: **every party member is always listed** (you included), in alphabetical order, so the
+list never reshuffles and you never have to hunt for a name.
+
+Every row carries the character's **portrait** (`SetPortraitTexture`), the **class icon** (`UI-Classes-Circles` +
+`CLASS_ICON_TCOORDS`), the **role icon** (`UnitGroupRolesAssigned` -> the `groupfinder-icon-role-large-tank/heal/dps`
+atlas; no icon when the game has no role assigned) and the name in the **class colour**, then the two columns:
+
+- `RENEW` — `12s` in green (gold in the last 3 seconds) while your Renew is on them, or `-`.
+- `SHIELD` — `8s` in white (gold in the last 3 seconds) until Weakened Soul drops, or a green `READY`. The row
+  behind it is highlighted **gold** while Weakened Soul is up (orange in the last 3 s) and **blue** while the shield
+  absorb itself is still on them (the buff outlasts the debuff); a `READY` row with no shield left is plain.
 
 **Click a row to target that character.** The click goes through a secure target button (one per group member,
 bound out of combat), so it also works inside a fight, where the game blocks addon targeting. Hovering a row shows
@@ -191,28 +197,30 @@ bound out of combat), so it also works inside a fight, where the game blocks add
 
 Where the numbers come from:
 
-- **Your own casts**: the addon times every Power Word: Shield you cast (any rank, detected by spell name) from
-  the moment the cast lands — the row goes from `READY` to the countdown on the cast itself, no waiting for a
-  tick. This works everywhere, including boss fights. If the client cannot name the spell for us (another
-  language, a brand new rank) the addon learns the spell ID from the aura the first time it sees the debuff
-  appear on that target.
-- **The real aura**: whenever the client lets addons read auras, the timer is corrected against the actual
-  Weakened Soul debuff (exact remaining time, the real duration learned from it, and a cleanse or dispel noticed
-  early). An aura the client reports without a usable expiration time (`0`, or a nonsense far-future stamp) is
-  ignored for timing: the addon keeps its own cast timers rather than ending them. This runs per unit on the `UNIT_AURA` event, so the debuff landing or dropping shows up at once; the
-  once-a-second ticker is only the safety net. A party member with Weakened Soul that the addon did not shield —
-  another priest's shield, or one cast before you reloaded — gets a row as well.
-- **Boss fights / PvP**: Forever hides aura data there, so the panel falls back to your own cast timer for the
-  15 s. `/sph shield` prints the current rows and whether auras are readable right now.
-- Party members who leave the group are dropped from the list, and the list is capped at 6 rows.
-- The rows always stay in the same alphabetical order (`Alpha`, `Mage`, `Tank`) — a row that turns `READY` keeps its
-  place instead of jumping up, so the panel does not reshuffle while you heal.
+- **Your own casts**: the addon times every Power Word: Shield and Renew you cast (any rank, detected by spell name)
+  from the moment the cast lands — the column starts counting down on the cast itself, no waiting for a tick. This
+  works everywhere, including boss fights. If the client cannot name the spell for us (another language, a brand new
+  rank) the addon learns the spell ID from the aura the first time it sees the effect appear on that target, and it
+  learns the real durations the same way.
+- **The real aura**: whenever the client lets addons read auras, the timers are corrected against the actual
+  Weakened Soul, Power Word: Shield and Renew auras (exact remaining time, the real duration learned from them, and
+  a cleanse, dispel or an early Renew refresh noticed at once). An aura the client reports without a usable
+  expiration time (`0`, or a nonsense far-future stamp) is ignored for timing: the addon keeps its own cast timers
+  rather than ending them. This runs per unit on the `UNIT_AURA` event; the once-a-second ticker is only the safety
+  net. A party member carrying your Renew or another priest's Weakened Soul gets the real numbers even though the
+  addon did not cast it.
+- **Boss fights / PvP**: Forever hides aura data there, so the panel falls back to your own cast timers.
+  `/sph timers` prints the current rows, per member, and whether auras are readable right now.
+- The rows always stay in the same alphabetical order (`Alpha`, `Mage`, `Steve`, `Tank`) — a row that turns `READY`
+  or loses its Renew keeps its place instead of jumping up, so the panel does not reshuffle while you heal.
 - A member out of range reports no auras at all, which is not a dropped debuff: the panel checks the distance
   (`UnitInRange`) and keeps the cast timer going instead of flipping to `READY`.
 - Members are only dropped when the group really ends (`IsInGroup` answering a plain false), or when the group
   reads fine and the member is not in it — if the client hides group data in a fight (`IsInGroup`, `UnitName` or
-  `GetNumGroupMembers` coming back secret) the tracked rows are kept instead of being emptied, and the party / raid
-  unit tokens are probed so the portraits, class, role and click-to-target keep working.
+  `GetNumGroupMembers` coming back secret) the list is kept instead of being emptied, and the party / raid unit
+  tokens are probed so the portraits, class, role and click-to-target keep working.
+- Outside a group the addon switches itself off (that is what `/sph demo` is for), and in a raid the panel shows the
+  first 10 names alphabetically.
 - The click buttons live on `UIParent` (only anchored to the rows): a frame with a secure child cannot be shown or
   hidden in combat, so the panel itself never parents them. Starting a fight no longer hides the windows either
   (only a running `/sph demo` is stopped), and the panel is redrawn as soon as combat begins.
@@ -220,12 +228,11 @@ Where the numbers come from:
   once in chat and `/sph errors` lists it (the last one is kept in the saved variables as `lastError`).
 - **Debugging it**: `/sph debug` turns on a chat log of every panel refresh - the rows, every tracked member with
   its unit, the aura states the client reports (`present` / `absent` / `unknown`) and the timers left. Casts,
-  group drops, the READY grace running out and `HideAll` are logged too, and if the panel ever has nothing to draw
-  while members are still tracked it says so in red (`[shield] panel had no rows while tracking ...`) without the
-  toggle. The same lines (last 150, with a clock stamp) are kept in the saved variables as
-  `StevePriestHelperDB.shieldLog`, so after a `/reload` they can be read straight from
+  group drops and `HideAll` are logged too, and if the panel ever has nothing to draw while members are still
+  tracked it says so in red without the toggle. The same lines (last 150, with a clock stamp) are kept in the saved
+  variables as `StevePriestHelperDB.shieldLog`, so after a `/reload` they can be read straight from
   `WTF/Account/<account>/<realm>/<character>/SavedVariables/steve-priest-helper.lua` - nothing to copy by hand.
-  `/sph shield` prints the current state and how many log lines are saved.
+  `/sph timers` prints the current state and how many log lines are saved.
 
 ## Mana regen and the 5-second rule
 
@@ -321,7 +328,7 @@ Renew …) to keep the streak.
 | `Regen.lua` | Tracks the 5-second rule and the mana the fight regenerated |
 | `Run.lua` | Dungeon / raid run tracking and its report data |
 | `Mana.lua` | Reads the player's mana (plain numbers, or the secret curve reading) |
-| `Shield.lua` | Weakened Soul timers for Power Word: Shield (own cast timer + real aura when readable) |
+| `Timers.lua` | Renew + Weakened Soul / Power Word: Shield timers for the whole party (own cast timers + real auras when readable) |
 | `UI.lua` | Combat HUD, after-combat report, animations |
 | `Util.lua` | Number formatting, hidden-value guard |
 

@@ -175,8 +175,8 @@ local function StartCombat()
 		end
 		ns.UI.ShowHud()
 		ns.UI.UpdateHud()
-		if ns.UI.UpdateShieldPanel then
-			ns.UI.UpdateShieldPanel() -- the Weakened Soul panel stays put when a fight starts
+		if ns.UI.UpdateTimerPanel then
+			ns.UI.UpdateTimerPanel() -- the timers panel stays put when a fight starts
 		end
 	end
 end
@@ -493,8 +493,8 @@ local function ApplyGate(silent)
 			if ns.Regen then
 				ns.Regen.Cancel()
 			end
-			if ns.Shield then
-				ns.Shield.Clear()
+			if ns.Timers then
+				ns.Timers.Clear()
 			end
 			if ns.UI then
 				ns.UI.HideAll()
@@ -556,8 +556,8 @@ local function ApplyGate(silent)
 		if ns.Regen then
 			ns.Regen.Cancel()
 		end
-		if ns.Shield then
-			ns.Shield.Clear()
+		if ns.Timers then
+			ns.Timers.Clear()
 		end
 		if ns.UI then
 			ns.UI.HideAll()
@@ -807,8 +807,8 @@ local function StopDemo()
 	demoToken = demoToken + 1
 	local wasRunning = demoRunning
 	demoRunning = false
-	if ns.Shield then
-		ns.Shield.SetDemo(nil)
+	if ns.Timers then
+		ns.Timers.SetDemo(nil)
 	end
 	if wasRunning and ns.UI then
 		ns.UI.HideAll()
@@ -852,12 +852,12 @@ local function RunDemo()
 	ns.UI.HideSummary(true)
 	ns.UI.ShowHud()
 	ns.UI.UpdateHud(demo)
-	if ns.Shield then
-		ns.Shield.SetDemo({
-			{ name = "Tank", seconds = 8, shield = true, class = "WARRIOR", unit = "player", role = "TANK" },
-			{ name = "Mage", ready = true, shield = true, class = "MAGE", unit = "player" },
+	if ns.Timers then
+		ns.Timers.SetDemo({
+			{ name = "Tank", renew = 12, shield = 8, shieldUp = true, class = "WARRIOR", unit = "player", role = "TANK" },
+			{ name = "Mage", shieldUp = true, class = "MAGE", unit = "player" },
 		})
-		ns.UI.UpdateShieldPanel()
+		ns.UI.UpdateTimerPanel()
 	end
 
 	local i = 0
@@ -869,9 +869,9 @@ local function RunDemo()
 		local cast = DEMO_CASTS[i]
 		if not cast then
 			local db = ns.db or {}
-			if ns.Shield then
-				ns.Shield.SetDemo(nil)
-				ns.UI.UpdateShieldPanel()
+			if ns.Timers then
+				ns.Timers.SetDemo(nil)
+				ns.UI.UpdateTimerPanel()
 			end
 			ns.UI.HideHud()
 			ns.UI.ShowSummary({
@@ -922,7 +922,7 @@ local function RunDemo()
 		else
 			ns.UI.OnNoDiscount(cast[1], demo.lastKind, demo)
 		end
-		ns.UI.UpdateShieldPanel()
+		ns.UI.UpdateTimerPanel()
 		C_Timer.After(1.0, step)
 	end
 	C_Timer.After(1.0, step)
@@ -960,10 +960,10 @@ function handlers.PLAYER_LOGIN()
 			end
 			local ok, err = pcall(function()
 				CheckRunOutside()
-				if ns.Shield then
-					ns.Shield.Refresh() -- check the timers against the real auras
-					if ns.UI and ns.UI.UpdateShieldPanel then
-						ns.UI.UpdateShieldPanel()
+				if ns.Timers then
+					ns.Timers.Refresh() -- check the timers against the real auras
+					if ns.UI and ns.UI.UpdateTimerPanel then
+						ns.UI.UpdateTimerPanel()
 					end
 				end
 				if ns.Run and ns.Run.IsActive() and not PlayerIsGhost() then
@@ -1002,15 +1002,15 @@ RefreshManaNow = function()
 end
 
 function handlers.UNIT_AURA(unit)
-	if not state.enabled or not ns.Shield then
+	if not state.enabled or not ns.Timers then
 		return
 	end
 	if type(unit) == "string" and unit ~= "player" and not unit:match("^party") and not unit:match("^raid") then
 		return
 	end
-	ns.Shield.RefreshUnit(unit) -- just that member: no waiting for the next tick
-	if ns.UI and ns.UI.UpdateShieldPanel then
-		ns.UI.UpdateShieldPanel()
+	ns.Timers.RefreshUnit(unit) -- just that member: no waiting for the next tick
+	if ns.UI and ns.UI.UpdateTimerPanel then
+		ns.UI.UpdateTimerPanel()
 	end
 end
 
@@ -1100,9 +1100,9 @@ function handlers.UNIT_SPELLCAST_SUCCEEDED(unit, castGUID, spellID)
 	if sentTo and sentAt and GetTime() - sentAt <= 0.5 then
 		castTarget = sentTo
 	end
-	if state.enabled and ns.Shield and ns.Shield.OnCast(spellID, castTarget) then
-		if ns.UI and ns.UI.UpdateShieldPanel then
-			ns.UI.UpdateShieldPanel()
+	if state.enabled and ns.Timers and ns.Timers.OnCast(spellID, castTarget) then
+		if ns.UI and ns.UI.UpdateTimerPanel then
+			ns.UI.UpdateTimerPanel()
 		end
 	end
 	OnHealCast(spellID, sentTo)
@@ -1174,7 +1174,7 @@ local function printHelp()
 	Print("/sph demo - preview the window out of combat")
 	Print("/sph meter - show the game's damage meter numbers for this fight")
 	Print("/sph regen - show your current mana regen rates")
-	Print("/sph shield - show the Weakened Soul timers")
+	Print("/sph timers - show the Renew and shield timers for the party")
 	Print("/sph debug - print what the Weakened Soul tracker sees (for bug reports)")
 	Print("/sph diag - what the client lets the addon read (for bug reports)")
 	Print("/sph errors - show any error the addon caught")
@@ -1271,16 +1271,16 @@ SlashCmdList["STEVEPRIESTHELPER"] = function(msg)
 		if ns.Regen then
 			Print(ns.Regen.Describe())
 		end
-	elseif cmd == "shield" or cmd == "ws" then
-		if ns.Shield then
-			Print(ns.Shield.Describe())
+	elseif cmd == "timers" or cmd == "shield" or cmd == "ws" then
+		if ns.Timers then
+			Print(ns.Timers.Describe())
 		end
 	elseif cmd == "debug" or cmd == "shieldlog" then
-		if ns.Shield then
-			local on = ns.Shield.SetDebug(not ns.Shield.DebugOn())
-			Print(on and ("Shield debug on - every panel refresh is printed here and saved ("
-				.. tostring(ns.Shield.LogCount()) .. " lines kept). /sph debug again turns it off.")
-				or "Shield debug off.")
+		if ns.Timers then
+			local on = ns.Timers.SetDebug(not ns.Timers.DebugOn())
+			Print(on and ("Timers debug on - every panel refresh is printed here and saved ("
+				.. tostring(ns.Timers.LogCount()) .. " lines kept). /sph debug again turns it off.")
+				or "Timers debug off.")
 		end
 	elseif cmd == "diag" then
 		printDiag()

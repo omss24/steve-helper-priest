@@ -109,7 +109,7 @@ end
 -- ---------------------------------------------------------------------------
 
 local placeIdle
-local placeShieldPanel
+local placeTimerPanel
 
 local function placeHud()
 	if not hud then
@@ -120,7 +120,7 @@ local function placeHud()
 	local y = db and db.y or DEFAULT_Y
 	hud:ClearAllPoints()
 	hud:SetPoint("CENTER", UIParent, "CENTER", x, y)
-	placeShieldPanel()
+	placeTimerPanel()
 end
 
 local function saveHudPosition()
@@ -134,7 +134,7 @@ local function saveHudPosition()
 		db.x, db.y = cx - px, cy - py
 	end
 	placeIdle()
-	placeShieldPanel()
+	placeTimerPanel()
 end
 
 placeIdle = function()
@@ -280,7 +280,7 @@ function UI.Create()
 
 	placeHud()
 	placeIdle()
-	placeShieldPanel()
+	placeTimerPanel()
 end
 
 function UI.ShowHud()
@@ -525,15 +525,16 @@ function UI.HideIdleHud()
 end
 
 -- ---------------------------------------------------------------------------
--- Weakened Soul: who can be shielded again, right under the combat HUD
+-- Priest timers: every party member's Renew and shield state, under the HUD
 -- ---------------------------------------------------------------------------
 
-local SHIELD_ROW_STEP = 18
-local SHIELD_MAX_ROWS = 6
-local SHIELD_ROW_TOP = -28 -- y of the first row inside the panel
+local TIMER_ROW_STEP = 18
+local TIMER_MAX_ROWS = 10
+local TIMER_ROW_TOP = -28 -- y of the first row inside the panel
+local TIMER_RENEW_OFFSET = -80 -- the Renew column sits this far left of the shield one
 local CLASS_ICONS = "Interface\\TargetingFrame\\UI-Classes-Circles"
-local shieldPanel, shieldTitle
-local shieldRows = {}
+local timerPanel, timerTitle, renewHeader, shieldHeader
+local timerRows = {}
 local clickButtons = {} -- [unit] = invisible secure button that targets that unit
 
 -- Class of a unit ("PRIEST"), and its colour for the name.
@@ -576,25 +577,36 @@ local function classColor(classFile)
 	return WHITE
 end
 
-local function buildShieldPanel()
-	if shieldPanel then
+local function buildTimerPanel()
+	if timerPanel then
 		return
 	end
-	shieldPanel = createPanel("StevePriestHelperShieldFrame")
-	shieldPanel:SetFrameStrata("MEDIUM")
-	shieldPanel:SetSize(HUD_W, 60)
-	shieldPanel:Hide()
+	timerPanel = createPanel("StevePriestHelperTimerFrame")
+	timerPanel:SetFrameStrata("MEDIUM")
+	timerPanel:SetSize(HUD_W, 60)
+	timerPanel:Hide()
 
-	shieldTitle = newText(shieldPanel, 12, GOLD)
-	shieldTitle:SetPoint("TOPLEFT", 12, -9)
-	shieldTitle:SetText("WEAKENED SOUL")
+	timerTitle = newText(timerPanel, 12, GOLD)
+	timerTitle:SetPoint("TOPLEFT", 12, -9)
+	timerTitle:SetText("PRIEST TIMERS")
 
-	for i = 1, SHIELD_MAX_ROWS do
-		local row = CreateFrame("Frame", nil, shieldPanel)
+	-- column headers over the two value columns
+	shieldHeader = newText(timerPanel, 10, MUTED)
+	shieldHeader:SetPoint("TOPRIGHT", -12, -10)
+	shieldHeader:SetJustifyH("RIGHT")
+	shieldHeader:SetText("SHIELD")
+
+	renewHeader = newText(timerPanel, 10, MUTED)
+	renewHeader:SetPoint("TOPRIGHT", -12 + TIMER_RENEW_OFFSET, -10)
+	renewHeader:SetJustifyH("RIGHT")
+	renewHeader:SetText("RENEW")
+
+	for i = 1, TIMER_MAX_ROWS do
+		local row = CreateFrame("Frame", nil, timerPanel)
 		row:SetSize(HUD_W - 24, 16)
-		row:SetPoint("TOPLEFT", 12, -28 - (i - 1) * SHIELD_ROW_STEP)
+		row:SetPoint("TOPLEFT", 12, TIMER_ROW_TOP - (i - 1) * TIMER_ROW_STEP)
 
-		-- gold bar behind the row while the shield is on that character
+		-- gold bar behind the row while the debuff or the shield is on that character
 		row.bg = row:CreateTexture(nil, "BACKGROUND")
 		row.bg:SetPoint("LEFT", -4, 0)
 		row.bg:SetPoint("RIGHT", 4, 0)
@@ -623,24 +635,30 @@ local function buildShieldPanel()
 
 		row.label = newText(row, 12, WHITE)
 		row.label:SetPoint("LEFT", 53, 0)
+
+		row.renew = newText(row, 11, MUTED)
+		row.renew:SetPoint("RIGHT", TIMER_RENEW_OFFSET, 0)
+		row.renew:SetJustifyH("RIGHT")
+		row.renew:SetText("-")
+
 		row.value = newText(row, 12, WHITE)
 		row.value:SetPoint("RIGHT", 0, 0)
 		row.value:SetJustifyH("RIGHT")
 		row:Hide()
-		shieldRows[i] = row
+		timerRows[i] = row
 	end
 end
 
-placeShieldPanel = function()
-	if not shieldPanel then
+placeTimerPanel = function()
+	if not timerPanel then
 		return
 	end
 	local db = ns.db
 	local x = db and db.x or DEFAULT_X
 	local y = db and db.y or DEFAULT_Y
 	-- Top edge just below the combat HUD, so it follows the HUD when dragged.
-	shieldPanel:ClearAllPoints()
-	shieldPanel:SetPoint("TOP", UIParent, "CENTER", x, y - HUD_H / 2 - 6)
+	timerPanel:ClearAllPoints()
+	timerPanel:SetPoint("TOP", UIParent, "CENTER", x, y - HUD_H / 2 - 6)
 end
 
 -- A clickable area over a row that targets that member. It is a secure action
@@ -681,7 +699,7 @@ local function clickButton(unit)
 			end
 		end)
 	end
-	frame:SetFrameLevel((shieldPanel:GetFrameLevel() or 1) + 5)
+	frame:SetFrameLevel((timerPanel:GetFrameLevel() or 1) + 5)
 	frame:SetScript("OnEnter", function(self)
 		if GameTooltip and self.targetName then
 			GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -705,7 +723,7 @@ end
 local function placeClickButton(button, i)
 	local moved = pcall(function()
 		button:ClearAllPoints()
-		button:SetPoint("TOPLEFT", shieldPanel, "TOPLEFT", 12, SHIELD_ROW_TOP - (i - 1) * SHIELD_ROW_STEP)
+		button:SetPoint("TOPLEFT", timerPanel, "TOPLEFT", 12, TIMER_ROW_TOP - (i - 1) * TIMER_ROW_STEP)
 	end)
 	if not moved then
 		pcall(button.Hide, button)
@@ -714,28 +732,26 @@ local function placeClickButton(button, i)
 	return pcall(button.Show, button)
 end
 
--- Rows: "Tank 8s" while Weakened Soul is up, "Mage READY" in green once it
--- dropped (so it is obvious who can be shielded again).
-function UI.UpdateShieldPanel()
-	local rows = ns.Shield and ns.Shield.Rows() or {}
-	if ns.Shield and ns.Shield.DebugOn and ns.Shield.DebugOn() then
-		ns.Shield.Debug(("panel: rows=%d %s"):format(#rows, ns.Shield.Snapshot()))
+-- One row per party member: RENEW (seconds left, or "-") and SHIELD (seconds
+-- until Power Word: Shield can be used again, or READY). The row is
+-- highlighted gold while Weakened Soul is up (hotter orange in the last
+-- seconds) and blue while only the shield itself is still on them.
+function UI.UpdateTimerPanel()
+	local rows = ns.Timers and ns.Timers.Rows() or {}
+	if ns.Timers and ns.Timers.DebugOn and ns.Timers.DebugOn() then
+		ns.Timers.Debug(("panel: rows=%d %s"):format(#rows, ns.Timers.Snapshot()))
 	end
 	if #rows == 0 then
-		-- tracked members but nothing to draw: that must not happen, say so
-		if ns.Shield and not ns.Shield.IsEmpty() then
-			ns.Shield.ReportOnce("rows-empty", "panel had no rows while tracking " .. ns.Shield.Snapshot())
-		end
-		UI.HideShieldPanel("no rows")
+		UI.HideTimerPanel("no rows")
 		return
 	end
-	buildShieldPanel()
-	placeShieldPanel()
-	local shown = math.min(#rows, SHIELD_MAX_ROWS)
+	buildTimerPanel()
+	placeTimerPanel()
+	local shown = math.min(#rows, TIMER_MAX_ROWS)
 	local coords = rawget(_G, "CLASS_ICON_TCOORDS")
 	local placed = {}
-	for i = 1, SHIELD_MAX_ROWS do
-		local row, data = shieldRows[i], rows[i]
+	for i = 1, TIMER_MAX_ROWS do
+		local row, data = timerRows[i], rows[i]
 		if data then
 			row.label:SetText(data.name)
 			local classFile = data.class or unitClass(data.unit)
@@ -768,19 +784,18 @@ function UI.UpdateShieldPanel()
 				row.portraitUnit = nil
 				row.portrait:Hide()
 			end
-			if data.ready then
-				-- still highlighted (blue) while the shield itself is on the character
-				if data.shield then
-					row.bg:SetColorTexture(BLUE[1], BLUE[2], BLUE[3], 0.20)
-					row.bg:Show()
-				else
-					row.bg:Hide()
-				end
-				row.value:SetText("READY")
-				setColor(row.value, GREEN)
+			-- RENEW: seconds left, or a dash when it is not on them
+			if data.renewLeft then
+				local secs = math.ceil(data.renewLeft)
+				row.renew:SetText(("%ds"):format(secs))
+				setColor(row.renew, secs <= 3 and GOLD or GREEN)
 			else
-				local secs = math.ceil(data.seconds)
-				-- highlighted while Weakened Soul is on the character: gold, hotter in the last seconds
+				row.renew:SetText("-")
+				setColor(row.renew, MUTED)
+			end
+			-- SHIELD: seconds until it can be used again, or READY
+			if data.shieldLeft then
+				local secs = math.ceil(data.shieldLeft)
 				if secs <= 3 then
 					row.bg:SetColorTexture(1, 0.55, 0.25, 0.34)
 				else
@@ -789,6 +804,15 @@ function UI.UpdateShieldPanel()
 				row.bg:Show()
 				row.value:SetText(("%ds"):format(secs))
 				setColor(row.value, secs <= 3 and GOLD or WHITE)
+			else
+				if data.shieldUp then
+					row.bg:SetColorTexture(BLUE[1], BLUE[2], BLUE[3], 0.20)
+					row.bg:Show()
+				else
+					row.bg:Hide()
+				end
+				row.value:SetText("READY")
+				setColor(row.value, GREEN)
 			end
 			row:Show()
 			-- the click target is a bonus: whatever happens to it, the row stays drawn
@@ -802,7 +826,7 @@ function UI.UpdateShieldPanel()
 				end
 			end)
 			if not okClick and ns.RecordError then
-				ns.RecordError("shield click", err)
+				ns.RecordError("timer click", err)
 			end
 		else
 			row:Hide()
@@ -814,19 +838,19 @@ function UI.UpdateShieldPanel()
 		end
 	end
 	local okPanel, err = pcall(function()
-		shieldPanel:SetSize(HUD_W, 30 + shown * SHIELD_ROW_STEP + 6)
-		shieldPanel:Show()
+		timerPanel:SetSize(HUD_W, 30 + shown * TIMER_ROW_STEP + 6)
+		timerPanel:Show()
 	end)
 	if not okPanel and ns.RecordError then
-		ns.RecordError("shield panel", err)
+		ns.RecordError("timer panel", err)
 	end
 end
 
-function UI.HideShieldPanel(why)
-	if shieldPanel and shieldPanel:IsShown() then
-		shieldPanel:Hide()
-		if ns.Shield and ns.Shield.DebugOn and ns.Shield.DebugOn() then
-			ns.Shield.Debug("panel hidden (" .. tostring(why or "?") .. ") " .. ns.Shield.Snapshot())
+function UI.HideTimerPanel(why)
+	if timerPanel and timerPanel:IsShown() then
+		timerPanel:Hide()
+		if ns.Timers and ns.Timers.DebugOn and ns.Timers.DebugOn() then
+			ns.Timers.Debug("panel hidden (" .. tostring(why or "?") .. ") " .. ns.Timers.Snapshot())
 		end
 	end
 	for _, button in pairs(clickButtons) do
@@ -1430,7 +1454,7 @@ function UI.HideAll()
 		hud:SetAlpha(1)
 	end
 	UI.HideIdleHud()
-	UI.HideShieldPanel("hide all")
+	UI.HideTimerPanel("hide all")
 	UI.HideSummary(true)
 	UI.HideRunReport(true)
 end

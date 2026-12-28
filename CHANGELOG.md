@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.12.0
+
+- The Weakened Soul panel is now a generic **Priest timers** panel (`Timers.lua` replaces `Shield.lua`): it lists
+  **every party member, yourself included**, always in the same alphabetical order, instead of only the members
+  you had shielded. Nobody has to be cast on for a row to appear.
+- Two columns per member: **RENEW** (seconds left, green, gold in the last 3 s, or `-` when they do not have it) and
+  **SHIELD** (seconds until Weakened Soul drops, white/gold, or a green `READY`). The highlights are unchanged: gold
+  bar while Weakened Soul is up (orange in the last 3 s), blue while the shield absorb is still on them.
+- Renew is tracked the same way as the shield: your own cast starts the 15 s countdown at once (any rank, detected by
+  spell name), the real aura corrects it whenever the client lets addons read auras and the real duration is learned
+  from it. Refreshing a Renew moves its timer forward.
+- A raid lists the first 10 names alphabetically.
+- `/sph timers` (aliases `/sph shield`, `/sph ws`) prints the Renew / shield value for every member plus the aura
+  state, the last cast and how many debug lines are saved.
+- Fixed the Weakened Soul fallback re-arming a timer when the debuff was really gone: the own-timer is now only kept
+  when the client actually hides the aura (a boss fight), not when the aura reads as absent.
+
 ## 1.11.17
 
 - Fixed the tracker sometimes dropping out after a fight ends and the next one starts: the client can hand
