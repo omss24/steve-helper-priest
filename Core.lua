@@ -175,6 +175,9 @@ local function StartCombat()
 		end
 		ns.UI.ShowHud()
 		ns.UI.UpdateHud()
+		if ns.UI.UpdateShieldPanel then
+			ns.UI.UpdateShieldPanel() -- the Weakened Soul panel stays put when a fight starts
+		end
 	end
 end
 
@@ -787,12 +790,19 @@ local DEMO_MANA_SPENT = 14 -- the demo fight spends 14% mana (100% -> 86%)
 
 local demoToken = 0
 
+local demoRunning = false
+
+-- Cancels a running demo. Only touches the windows when a demo was actually on
+-- screen: this runs on every combat start, and hiding everything there would
+-- take the Weakened Soul panel (and the HUD) away for no reason.
 local function StopDemo()
 	demoToken = demoToken + 1
+	local wasRunning = demoRunning
+	demoRunning = false
 	if ns.Shield then
 		ns.Shield.SetDemo(nil)
 	end
-	if ns.UI then
+	if wasRunning and ns.UI then
 		ns.UI.HideAll()
 	end
 end
@@ -811,6 +821,7 @@ local function RunDemo()
 	end
 
 	demoToken = demoToken + 1
+	demoRunning = true
 	local token = demoToken
 	local demo = {
 		points = state.points,

@@ -213,7 +213,8 @@ Where the numbers come from:
   if the client hides group data in a fight (`UnitName` / `GetNumGroupMembers` coming back secret) the tracked
   rows are kept instead of being emptied.
 - The click buttons live on `UIParent` (only anchored to the rows): a frame with a secure child cannot be shown or
-  hidden in combat, so the panel itself never parents them.
+  hidden in combat, so the panel itself never parents them. Starting a fight no longer hides the windows either
+  (only a running `/sph demo` is stopped), and the panel is redrawn as soon as combat begins.
 - If something does go wrong, the addon catches the error instead of breaking: it prints `error in <event>: ...`
   once in chat and `/sph errors` lists it (the last one is kept in the saved variables as `lastError`).
 - **Debugging it**: `/sph debug` turns on a chat log of every panel refresh - the rows, every tracked member with

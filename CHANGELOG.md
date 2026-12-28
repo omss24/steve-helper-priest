@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.11.16
+
+- Fixed the Weakened Soul panel vanishing when a fight started: `PLAYER_REGEN_DISABLED` called `StopDemo()`, and
+  that always ran `UI.HideAll()` - hiding the HUD, the idle panel and the **shield panel** on every combat start.
+  The HUD was re-shown right away, the shield panel only came back on the next tick. `StopDemo()` now only hides
+  the windows when a demo is actually running, and `StartCombat()` redraws the shield panel right after showing
+  the HUD.
+- Found with the `/sph debug` log: it showed the tracker holding rows the whole time (no hide, no drop, no error),
+  which pointed at the visual side instead of the state.
+
 ## 1.11.15
 
 - The Weakened Soul debug log is now **saved** in the addon's saved variables (`StevePriestHelperDB.shieldLog`,
