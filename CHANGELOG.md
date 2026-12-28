@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.15.9
+
+- `/sph` now ends with the addon version (`Steve Priest Helper v1.15.9.`), so it is obvious which build is loaded
+  after a `/reload`.
+
 ## 1.15.8
 
 - **In a fight the client hands auras out as secret values** (the log shows every read as `secret`): the tracker was

@@ -1248,6 +1248,32 @@ end
 -- Commands
 -- ---------------------------------------------------------------------------
 
+-- The addon's own version, so /sph says which build is loaded.
+local function addonVersion()
+	local name = ADDON_NAME
+	local meta
+	local C_AddOns = rawget(_G, "C_AddOns")
+	if C_AddOns and C_AddOns.GetAddOnMetadata then
+		local ok, value = pcall(C_AddOns.GetAddOnMetadata, name, "Version")
+		if ok then
+			meta = value
+		end
+	end
+	if not meta then
+		local fn = rawget(_G, "GetAddOnMetadata")
+		if fn then
+			local ok, value = pcall(fn, name, "Version")
+			if ok then
+				meta = value
+			end
+		end
+	end
+	if type(meta) == "string" and meta ~= "" and not ns.IsHidden(meta) then
+		return meta
+	end
+	return nil
+end
+
 local function statusText()
 	ApplyGate(true)
 	local db = ns.db or {}
@@ -1267,6 +1293,10 @@ local function statusText()
 	local msg = ("%s Records: best streak %d, best fight %s mana, lifetime %s mana (%d fights)."):format(
 		head, db.bestStreak or 0, ns.FormatNumber(db.bestMana or 0),
 		ns.FormatNumber(db.totalMana or 0), db.combats or 0)
+	local version = addonVersion()
+	if version then
+		msg = msg .. (" Steve Priest Helper v%s."):format(version)
+	end
 	if state.inCombat then
 		msg = msg .. (" This fight: streak %d (max %d), %s mana saved, %d heals."):format(
 			state.streak or 0, state.maxStreak or 0, ns.FormatNumber(state.manaSaved or 0), state.casts or 0)
