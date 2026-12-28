@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.15.11
+
+- Fixed the Prayer of Mending countdown reading a couple of seconds **too long**: its length was being "learned"
+  from an aura read that can arrive cached (a 30 s heal came out as ~32 s), so every cast/jump started a timer 2 s
+  too long. It is now the 30 s the tooltip promises, every time.
+- The 30 s is also only restarted when the heal actually **jumps** (a new holder) or when the old timer runs out -
+  before, in a fight where the aura carries no time, every refresh put it back to 30 s instead of letting it count
+  down.
+- `/sph debug` still prints both numbers per member (`md=<aura seconds>/<state>` and `mendLeft=<our timer>`), so if
+  the aura the client reports and its own tooltip ever disagree again, the log says which one is off.
+
 ## 1.15.10
 
 - The `Last heal:` line on the combat window now shows the **spell's own icon** (22 px, a touch bigger than the

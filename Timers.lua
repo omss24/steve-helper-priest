@@ -553,13 +553,13 @@ local function syncMember(name, unit, now)
 
 	local mendingState, mendingExists, mendingChargesRead, mendingWhy = syncEffect(member.mending, unit, now,
 		MENDING_NAME, "HELPFUL", inside, rangeKnown)
-	local mendingLen = learnDuration(member.mending, now)
-	if mendingLen then
-		mendingDuration = mendingLen
-	end
+	-- Prayer of Mending lasts 30 s after every jump (the tooltip says so), so
+	-- its length is not learned: a cached aura read made it come out too long
+	learnDuration(member.mending, now)
 	if mendingState == "present" or mendingExists == true then
 		-- it is on this member (and only this one): whoever had it lost it
 		clearMendingExcept(name)
+		local holderChanged = mendingHolder ~= name
 		if mendingHolder and mendingHolder ~= name then
 			-- it jumped here: one of the 5 jumps is used up
 			mendingCharges = mendingCharges and math.max(mendingCharges - 1, 0) or nil
@@ -571,8 +571,11 @@ local function syncMember(name, unit, now)
 		end
 		member.mending.charges = mendingCharges
 		if mendingState ~= "present" then
-			-- no usable time either: the tooltip says 30 s again from the jump
-			member.mending.untilAt = now + mendingDuration
+			-- no usable time either: 30 s again from the jump - but only on the
+			-- jump (a new holder) or when the old timer ran out, so it counts down
+			if holderChanged or member.mending.untilAt <= now then
+				member.mending.untilAt = now + mendingDuration
+			end
 		end
 	else
 		if mendingHolder == name and member.mending.untilAt <= now then
