@@ -29,8 +29,8 @@ local lastText, lastIcon, gainText, savedText, castsText
 local floatLabel, floatGroup, manaGroup
 local hudFadeIn, hudFadeOut
 
-local IDLE_H = 76 -- between-fights panel height (same width as the HUD)
-local idle, idleTitle, idleRank, idleIcon, idleLast, idleHint
+local IDLE_H = 58 -- between-fights panel height (same width as the HUD)
+local idle, idleTitle, idleRank, idleIcon, idleLast
 
 local summary, summaryTitle, sumNote
 local sumStreakLabel, sumStreakValue, sumStreakBadge
@@ -598,10 +598,6 @@ local function buildIdle()
 	idleLast = newText(idle, 16, WHITE)
 	idleLast:SetPoint("TOPLEFT", 40, -27)
 	idleLast:SetText("Last heal: -")
-
-	idleHint = newText(idle, 10, MUTED)
-	idleHint:SetPoint("BOTTOMLEFT", 12, 8)
-	idleHint:SetText("")
 end
 
 function UI.UpdateIdleHud(st)
@@ -626,19 +622,9 @@ function UI.UpdateIdleHud(st)
 		else
 			idleIcon:Hide()
 		end
-		if hasTalent then
-			idleHint:SetText(("Next heal: any different spell = %d%% mana back"):format(st.pct or 0))
-		else
-			idleHint:SetText("Heal tracking only")
-		end
 	else
 		idleLast:SetText("Last heal: -")
 		idleIcon:Hide()
-		if hasTalent then
-			idleHint:SetText("Cast a heal to start the bonus")
-		else
-			idleHint:SetText("Heal tracking only")
-		end
 	end
 end
 

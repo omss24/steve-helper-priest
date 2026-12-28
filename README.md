@@ -43,8 +43,8 @@ mana the fight regenerated and how much mana you had before and after.
     just not shown on the live HUD.
 - **In dungeons and raids, between pulls**: a small panel sits at the HUD's position (top-aligned with it, same
   saved spot — drag it or the HUD, they move together) showing the **last heal** you cast, with the **spell's own
-  icon** next to it just like on the combat HUD, and the hint that any different spell gets the bonus. Tanks pull fast, so this keeps the talent's "previous heal" in sight while you
-  run to the next pack. It hides in the open world and during combat (the full HUD takes over).
+  icon** next to it just like on the combat HUD. Tanks pull fast, so this keeps the talent's "previous heal" in
+  sight while you run to the next pack. It hides in the open world and during combat (the full HUD takes over).
 - **After combat** it shows a **combat report** on the right side of the screen (vertically centred, 24 px from
   the edge, so it does not cover the need/greed loot roll frame). It stays ~1 minute (click to close sooner; either
   way it fades out in 0.3 s):

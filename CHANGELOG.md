@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.15.19
+
+- Removed the grey hint line (`Next heal: any different spell = 10% mana back`) from the **between-pulls panel**:
+  it is just the title, the rank and the last heal with its icon now, and the panel is the shorter for it.
+
 ## 1.15.18
 
 - The **between-pulls panel** in dungeons and raids now shows the **spell icon** of your last heal, the same 22 px
