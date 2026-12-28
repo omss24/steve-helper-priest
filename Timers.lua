@@ -18,6 +18,7 @@ ns.Timers = Timers
 local WS_NAME = "Weakened Soul"          -- debuff, blocks the next shield
 local SHIELD_NAME = "Power Word: Shield" -- the absorb itself
 local RENEW_NAME = "Renew"               -- the heal over time
+local MENDING_NAME = "Prayer of Mending" -- the bouncing heal, one charge a jump
 
 -- ranks, used only when the client cannot name the spell
 local SHIELD_RANKS = {
@@ -28,18 +29,23 @@ local RENEW_RANKS = {
 	[139] = true, [6074] = true, [6075] = true, [6076] = true, [6077] = true, [6078] = true,
 	[10927] = true, [10928] = true, [10929] = true, [25315] = true,
 }
+local MENDING_RANKS = { [33076] = true, [48112] = true, [48113] = true }
 
 local DEFAULT_WS = 15
 local DEFAULT_SHIELD = 30
 local DEFAULT_RENEW = 15
+local DEFAULT_MENDING = 30
+local DEFAULT_MENDING_CHARGES = 5
 local SETTLE = 1.5 -- a fresh cast is not called "gone" before the aura can show up
 local REFRESH_INTERVAL = 0.5 -- UNIT_AURA fires a lot; the timers do not need it that often
 
-local members = {} -- [name] = { name, unit, ws, shield, renew }
+local members = {} -- [name] = { name, unit, ws, shield, renew, mending }
 local wsDuration, shieldDuration, renewDuration = DEFAULT_WS, DEFAULT_SHIELD, DEFAULT_RENEW
+local mendingDuration = DEFAULT_MENDING
 local lastRefresh = 0
 local spellNames = {} -- [spellID] = name, or false when the client knows none
 local learnedShield = {} -- spellIDs seen to put Weakened Soul on a target
+local learnedMending = {} -- spellIDs seen to put Prayer of Mending on a target
 local lastCast -- the last cast on a group member, for /sph timers and for learning
 local demo -- rows for /sph demo, or nil
 local debugOn = false -- /sph debug: say what the tracker sees in chat
@@ -162,6 +168,33 @@ function Timers.IsRenewSpell(spellID)
 	return isSpell(spellID, RENEW_NAME, RENEW_RANKS, {})
 end
 
+-- True when the cast spell is Prayer of Mending (any rank).
+function Timers.IsMendingSpell(spellID)
+	return isSpell(spellID, MENDING_NAME, MENDING_RANKS, learnedMending)
+end
+
+-- Does the priest have Prayer of Mending at all? (the column is hidden when
+-- the talent was never picked). A tracked aura counts as well, so the column
+-- shows up even when the client cannot answer the spell book question.
+function Timers.MendingKnown()
+	for name, member in pairs(members) do
+		if member.mending.untilAt > GetTime() then
+			return true
+		end
+	end
+	local fn = rawget(_G, "IsPlayerSpell") or rawget(_G, "IsSpellKnown")
+	if not fn then
+		return false
+	end
+	for id in pairs(MENDING_RANKS) do
+		local ok, known = pcall(fn, id)
+		if ok and not ns.IsHidden(known) and known == true then
+			return true
+		end
+	end
+	return false
+end
+
 local function unitName(unit)
 	local fn = rawget(_G, "UnitName")
 	if not fn then
@@ -278,8 +311,23 @@ local function absorbLeft(unit)
 	return total
 end
 
+-- How many charges an aura carries (Prayer of Mending), or nil when the client
+-- does not say.
+local function auraCharges(value)
+	for _, field in ipairs({ "charges", "applications" }) do
+		local ok, count = pcall(function()
+			return value[field]
+		end)
+		if ok and not ns.IsHidden(count) and type(count) == "number" then
+			return count
+		end
+	end
+	return nil
+end
+
 -- An aura on a unit: seconds left and "present", nil and "absent", or nil and
--- "unknown" when the client hides auras (boss fights, PvP).
+-- "unknown" when the client hides auras (boss fights, PvP). The fourth value
+-- is the charge count the aura carries, when it has one.
 local function readAura(unit, name, filter)
 	local auras = rawget(_G, "C_UnitAuras")
 	local lookup = auras and auras.GetAuraDataBySpellName
@@ -317,21 +365,22 @@ local function readAura(unit, name, filter)
 	end
 	local left = expires - GetTime()
 	if left <= 0 or left > 300 then
-		return nil, "unknown", true -- the aura is there, the time is no use
+		return nil, "unknown", true, auraCharges(value) -- the aura is there, the time is no use
 	end
-	return left, "present"
+	return left, "present", nil, auraCharges(value)
 end
 
 local function newEffect()
 	-- exists: what the client last said about the aura itself - true (it is
 	-- there), false (it is gone) or nil (the client hides auras)
-	return { untilAt = 0, castAt = 0, fromCast = false, seen = false, exists = nil }
+	return { untilAt = 0, castAt = 0, fromCast = false, seen = false, exists = nil, charges = nil }
 end
 
 local function memberFor(name, unit)
 	local member = members[name]
 	if not member then
-		member = { name = name, ws = newEffect(), shield = newEffect(), renew = newEffect() }
+		member = { name = name, ws = newEffect(), shield = newEffect(), renew = newEffect(),
+			mending = newEffect() }
 		members[name] = member
 	end
 	if unit then
@@ -344,11 +393,12 @@ end
 -- shows it, our own cast timer stands when the client hides it. Returns the
 -- state the aura reported ("present" / "absent" / "unknown").
 local function syncEffect(effect, unit, now, auraName, filter, inside, rangeKnown)
-	local secs, state, exists = readAura(unit, auraName, filter)
+	local secs, state, exists, charges = readAura(unit, auraName, filter)
 	if state == "present" and secs then
 		effect.untilAt = now + secs
 		effect.seen = true
 		effect.exists = true
+		effect.charges = charges
 		return "present"
 	end
 	if state == "absent" then
@@ -361,6 +411,7 @@ local function syncEffect(effect, unit, now, auraName, filter, inside, rangeKnow
 			effect.untilAt = 0
 			effect.seen = false
 			effect.exists = false
+			effect.charges = nil
 			return "absent"
 		end
 		effect.exists = nil -- out of range: the client shows nothing either way
@@ -391,7 +442,8 @@ function Timers.OnCast(spellID, targetName)
 		and targetName or nil
 	local renew = Timers.IsRenewSpell(spellID)
 	local shield = not renew and Timers.IsShieldSpell(spellID)
-	if not renew and not shield then
+	local mending = not renew and not shield and Timers.IsMendingSpell(spellID)
+	if not renew and not shield and not mending then
 		-- remember it: if Weakened Soul shows up on that target right after, the
 		-- spell was a Power Word: Shield the client could not name for us
 		lastCast = { spellID = spellID, name = castName or unitName("target"), at = now }
@@ -400,7 +452,7 @@ function Timers.OnCast(spellID, targetName)
 	local _, unitOf = groupNames()
 	local name = matchGroupName(castName, unitOf) or matchGroupName(unitName("target"), unitOf)
 		or castName or unitName("target")
-	local kind = renew and "renew" or "shield"
+	local kind = renew and "renew" or (shield and "shield" or "mending")
 	if not name then
 		lastCast = { spellID = spellID, at = now, kind = kind, spell = spellName(spellID) }
 		return false
@@ -410,7 +462,13 @@ function Timers.OnCast(spellID, targetName)
 		kind, tostring(spellID), tostring(name), tostring(unitOf[name]),
 		castName and "yes" or "no, used the target"), true)
 	local member = memberFor(name, unitOf[name])
-	if renew then
+	if mending then
+		member.mending.untilAt = now + mendingDuration
+		member.mending.castAt = now
+		member.mending.fromCast = true
+		member.mending.exists = nil
+		member.mending.charges = DEFAULT_MENDING_CHARGES
+	elseif renew then
 		member.renew.untilAt = now + renewDuration
 		member.renew.castAt = now
 		member.renew.fromCast = true
@@ -436,6 +494,12 @@ local function syncMember(name, unit, now)
 	local renewLen = learnDuration(member.renew, now)
 	if renewLen then
 		renewDuration = renewLen
+	end
+
+	local mendingState = syncEffect(member.mending, unit, now, MENDING_NAME, "HELPFUL", inside, rangeKnown)
+	local mendingLen = learnDuration(member.mending, now)
+	if mendingLen then
+		mendingDuration = mendingLen
 	end
 
 	local shieldState = syncEffect(member.shield, unit, now, SHIELD_NAME, "HELPFUL", inside, rangeKnown)
@@ -485,8 +549,9 @@ local function syncMember(name, unit, now)
 			member.shield.absorb = nil
 		end
 	end
-	Timers.Debug(("%s: renew %s, shield %s, ws %s"):format(tostring(name), tostring(renewState),
-		tostring(shieldState), tostring(wsState)))
+	Timers.Debug(("%s: renew %s, shield %s, ws %s, mending %s (%s charges)"):format(tostring(name),
+		tostring(renewState), tostring(shieldState), tostring(wsState), tostring(mendingState),
+		tostring(member.mending.charges)))
 end
 
 -- The shield absorbed (or lost) damage / an aura changed: look at that member
@@ -600,6 +665,10 @@ local function makeRow(name, unit, member, now)
 		if member.ws.untilAt > now then
 			row.shieldLeft = member.ws.untilAt - now
 		end
+		if member.mending.untilAt > now then
+			row.mendingLeft = member.mending.untilAt - now
+			row.mendingCharges = member.mending.charges
+		end
 		row.shieldUp = shieldIsUp(member, now)
 	end
 	return row
@@ -647,6 +716,8 @@ function Timers.Rows()
 				role = row.role,
 				renewLeft = row.renew and (row.renew - age) or nil,
 				shieldLeft = row.shield and (row.shield - age) or nil,
+				mendingLeft = row.mending and (row.mending - age) or nil,
+				mendingCharges = row.mendingCharges,
 				shieldUp = row.shieldUp == true,
 				order = i,
 			}
@@ -693,6 +764,8 @@ function Timers.SetDemo(list)
 			name = row.name,
 			renew = row.renew,
 			shield = row.shield,
+			mending = row.mending,
+			mendingCharges = row.mendingCharges,
 			shieldUp = row.shieldUp,
 			unit = row.unit,
 			class = row.class,
@@ -731,17 +804,21 @@ function Timers.Snapshot()
 		count = count + 1
 		local unit = member.unit or unitOf[name]
 		local wsSecs, wsState, shSecs, shState, rnSecs, rnState = nil, "no unit", nil, "no unit", nil, "no unit"
+		local mdSecs, mdState, mdCharges = nil, "no unit", nil
 		if unit then
 			wsSecs, wsState = readAura(unit, WS_NAME, "HARMFUL")
 			shSecs, shState = readAura(unit, SHIELD_NAME, "HELPFUL")
 			rnSecs, rnState = readAura(unit, RENEW_NAME, "HELPFUL")
+			mdSecs, mdState, _, mdCharges = readAura(unit, MENDING_NAME, "HELPFUL")
 		end
-		parts[#parts + 1] = ("%s unit=%s ws=%s/%s sh=%s/%s rn=%s/%s wsLeft=%+.1f shLeft=%+.1f renewLeft=%+.1f shUp=%s/%s/absorb=%s"):format(
+		parts[#parts + 1] = ("%s unit=%s ws=%s/%s sh=%s/%s rn=%s/%s md=%s/%s/%sx wsLeft=%+.1f shLeft=%+.1f renewLeft=%+.1f mendLeft=%+.1f shUp=%s/%s/absorb=%s"):format(
 			tostring(name), tostring(unit),
 			wsSecs and ("%.1f"):format(wsSecs) or "-", tostring(wsState),
 			shSecs and ("%.1f"):format(shSecs) or "-", tostring(shState),
 			rnSecs and ("%.1f"):format(rnSecs) or "-", tostring(rnState),
+			mdSecs and ("%.1f"):format(mdSecs) or "-", tostring(mdState), tostring(mdCharges),
 			member.ws.untilAt - now, member.shield.untilAt - now, member.renew.untilAt - now,
+			member.mending.untilAt - now,
 			tostring(shieldIsUp(member, now)), tostring(member.shield.exists), tostring(member.shield.absorb))
 	end
 	table.sort(parts)
@@ -772,13 +849,18 @@ function Timers.Describe()
 	local parts = {}
 	for _, row in ipairs(rows) do
 		local renew = row.renewLeft and ("%ds"):format(math.ceil(row.renewLeft)) or "-"
+		local mending = "-"
+		if row.mendingLeft then
+			mending = ("%sx %ds"):format(row.mendingCharges and tostring(row.mendingCharges) or "?",
+				math.ceil(row.mendingLeft))
+		end
 		local shield
 		if row.shieldLeft then
 			shield = ("%ds"):format(math.ceil(row.shieldLeft))
 		else
 			shield = row.shieldUp and "READY (shield up)" or "READY"
 		end
-		parts[#parts + 1] = ("%s renew=%s shield=%s"):format(tostring(row.name), renew, shield)
+		parts[#parts + 1] = ("%s renew=%s mending=%s shield=%s"):format(tostring(row.name), renew, mending, shield)
 	end
 	local listed = #parts > 0 and table.concat(parts, "; ") or "nobody in the group"
 	local aura
@@ -797,7 +879,8 @@ function Timers.Describe()
 			tostring(lastCast.spellID), lastCast.spell and (' "' .. lastCast.spell .. '"') or "",
 			tostring(lastCast.name or "?"), tostring(lastCast.kind or "not a shield or renew"))
 	end
-	return ("Priest timers (ws %ds, shield %ds, renew %ds): %s - auras %s; %s\n%s\ndebug log: %d lines saved"):format(
+	return ("Priest timers (ws %ds, shield %ds, renew %ds, mending %ds): %s - auras %s; %s\n%s\ndebug log: %d lines saved"):format(
 		math.floor(wsDuration + 0.5), math.floor(shieldDuration + 0.5), math.floor(renewDuration + 0.5),
+		math.floor(mendingDuration + 0.5),
 		listed, aura, cast, Timers.Snapshot(), Timers.LogCount())
 end

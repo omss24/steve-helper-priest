@@ -62,6 +62,8 @@ mana the fight regenerated and how much mana you had before and after.
   and name in the class colour, then two columns:
   - `RENEW` — seconds left on your Renew on that character (`12s` in green, gold in the last 3 s), or `-` when they
     do not have it.
+  - `MENDING` — Prayer of Mending: how many **charges** are left and how long it still has (`3x 18s` in blue, gold
+    on the last charge), or `-`. This column only shows when you have Prayer of Mending.
   - `SHIELD` — seconds until you can shield them again (`8s` in white, gold in the last 3 s), or a green `READY`
     the moment Weakened Soul drops.
   The row of anyone who is currently **carrying your shield** is highlighted: **gold** behind it while they cannot
@@ -194,6 +196,9 @@ Every row carries the character's **portrait** (`SetPortraitTexture`), the **cla
 atlas; no icon when the game has no role assigned) and the name in the **class colour**, then the two columns:
 
 - `RENEW` — `12s` in green (gold in the last 3 seconds) while your Renew is on them, or `-`.
+- `MENDING` — `3x 18s` in blue while your Prayer of Mending is on them (`3` charges left, `18s` until it fades),
+  gold when only the last charge is left, or `-`. The column only appears once you have Prayer of Mending (or when
+  the addon has seen it on someone), so a priest without the talent still gets the two-column panel.
 - `SHIELD` — `8s` in white (gold in the last 3 seconds) until Weakened Soul drops, or a green `READY`.
 
 The bar behind a row means **your shield is on that character**: **gold** while Weakened Soul is up too (orange in
@@ -220,6 +225,9 @@ Where the numbers come from:
   rather than ending them. This runs per unit on the `UNIT_AURA` event; the once-a-second ticker is only the safety
   net. A party member carrying your Renew or another priest's Weakened Soul gets the real numbers even though the
   addon did not cast it.
+- **Prayer of Mending**: the aura carries the charges, so the addon reads the charge count and the time left from it
+  whenever auras are readable; your own cast starts it at 5 charges / 30 s right away (and the real duration is
+  learned from the aura). When it bounces to the next member the row follows — the old holder goes back to `-`.
 - **The shield eaten by damage**: the aura going away is the first sign (it drops the highlight in the same
   moment). Where the client hides auras — a boss fight — the addon reads `UnitGetTotalAbsorbs` instead and drops
   the highlight as soon as the absorb it reports is used up (`UNIT_ABSORB_AMOUNT_CHANGED`), instead of keeping it

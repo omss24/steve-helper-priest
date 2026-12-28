@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.13.0
+
+- New **MENDING** column on the priest timers panel for **Prayer of Mending**: the charges left and the seconds
+  until it fades (`3x 18s` in blue, gold on the last charge, `-` when nobody carries it). The column only shows when
+  you have Prayer of Mending (or when the addon has seen the aura on someone), so the panel stays two columns
+  otherwise. The aura drives it: charges and time are read from it whenever the client lets addons read auras, your
+  own cast starts it at 5 charges / 30 s, and the row follows the heal as it bounces from member to member.
+- `/sph timers` and the `/sph debug` snapshot now print the mending state and charge count too, and `/sph demo`
+  shows a mending sample on the tank row.
+
 ## 1.12.8
 
 - The combat HUD is now titled `Steve Priest Helper` instead of `LITANY OF LIGHT` (the talent rank stays on the

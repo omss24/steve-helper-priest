@@ -522,9 +522,12 @@ end
 local TIMER_ROW_STEP = 18
 local TIMER_MAX_ROWS = 10
 local TIMER_ROW_TOP = -28 -- y of the first row inside the panel
-local TIMER_RENEW_OFFSET = -80 -- the Renew column sits this far left of the shield one
+local TIMER_RENEW_OFFSET = -80 -- two columns: Renew sits this far left of Shield
+local TIMER_RENEW_OFFSET_3 = -124 -- three columns (with Prayer of Mending in between)
+local TIMER_MENDING_OFFSET = -62
 local CLASS_ICONS = "Interface\\TargetingFrame\\UI-Classes-Circles"
-local timerPanel, timerTitle, renewHeader, shieldHeader
+local timerPanel, timerTitle, renewHeader, mendingHeader, shieldHeader
+local timerColumnsWide -- nil until the first update: are the three columns out?
 local timerRows = {}
 local clickButtons = {} -- [unit] = invisible secure button that targets that unit
 
@@ -592,6 +595,13 @@ local function buildTimerPanel()
 	renewHeader:SetJustifyH("RIGHT")
 	renewHeader:SetText("RENEW")
 
+	-- Prayer of Mending sits between Renew and Shield, charges and time left
+	mendingHeader = newText(timerPanel, 10, MUTED)
+	mendingHeader:SetPoint("TOPRIGHT", -12 + TIMER_MENDING_OFFSET, -10)
+	mendingHeader:SetJustifyH("RIGHT")
+	mendingHeader:SetText("MENDING")
+	mendingHeader:Hide()
+
 	for i = 1, TIMER_MAX_ROWS do
 		local row = CreateFrame("Frame", nil, timerPanel)
 		row:SetSize(HUD_W - 24, 16)
@@ -631,6 +641,12 @@ local function buildTimerPanel()
 		row.renew:SetPoint("RIGHT", TIMER_RENEW_OFFSET, 0)
 		row.renew:SetJustifyH("RIGHT")
 		row.renew:SetText("-")
+
+		row.mending = newText(row, 11, MUTED)
+		row.mending:SetPoint("RIGHT", TIMER_MENDING_OFFSET, 0)
+		row.mending:SetJustifyH("RIGHT")
+		row.mending:SetText("-")
+		row.mending:Hide()
 
 		row.value = newText(row, 12, WHITE)
 		row.value:SetPoint("RIGHT", 0, 0)
@@ -764,6 +780,24 @@ function UI.TimerCombatEnd()
 	timerShowUntil = GetTime() + TIMER_LINGER
 end
 
+-- Three columns (Renew, Mending, Shield) when the priest has Prayer of Mending,
+-- two otherwise. Only moved when the answer changes.
+local function placeTimerColumns(wide)
+	if timerColumnsWide == wide then
+		return
+	end
+	timerColumnsWide = wide
+	local renewOffset = wide and TIMER_RENEW_OFFSET_3 or TIMER_RENEW_OFFSET
+	renewHeader:ClearAllPoints()
+	renewHeader:SetPoint("TOPRIGHT", -12 + renewOffset, -10)
+	mendingHeader:SetShown(wide)
+	for _, row in ipairs(timerRows) do
+		row.renew:ClearAllPoints()
+		row.renew:SetPoint("RIGHT", renewOffset, 0)
+		row.mending:SetShown(wide)
+	end
+end
+
 function UI.UpdateTimerPanel()
 	if not timerWindowOpen() then
 		UI.HideTimerPanel("combat window closed")
@@ -779,6 +813,16 @@ function UI.UpdateTimerPanel()
 	end
 	buildTimerPanel()
 	placeTimerPanel()
+	local wide = false
+	for _, row in ipairs(rows) do
+		if row.mendingLeft then
+			wide = true
+		end
+	end
+	if not wide and ns.Timers and ns.Timers.MendingKnown then
+		wide = ns.Timers.MendingKnown() == true
+	end
+	placeTimerColumns(wide)
 	local shown = math.min(#rows, TIMER_MAX_ROWS)
 	local coords = rawget(_G, "CLASS_ICON_TCOORDS")
 	local placed = {}
@@ -824,6 +868,17 @@ function UI.UpdateTimerPanel()
 			else
 				row.renew:SetText("-")
 				setColor(row.renew, MUTED)
+			end
+			-- MENDING: charges left and the seconds until it fades (or "-")
+			if data.mendingLeft then
+				local secs = math.ceil(data.mendingLeft)
+				local text = data.mendingCharges and ("%dx %ds"):format(data.mendingCharges, secs)
+					or ("%ds"):format(secs)
+				row.mending:SetText(text)
+				setColor(row.mending, (data.mendingCharges or 2) <= 1 and GOLD or BLUE)
+			else
+				row.mending:SetText("-")
+				setColor(row.mending, MUTED)
 			end
 			-- SHIELD: seconds until it can be used again, or READY. The bar behind
 			-- the row only means "my shield is really on them": gold while they
