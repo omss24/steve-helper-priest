@@ -207,20 +207,6 @@ local function inRange(unit)
 	return inside == true, true
 end
 
--- The damage the unit can still absorb (Power Word: Shield and any other
--- absorb): nil when the client hides the number (secret values in a fight).
-local function readAbsorb(unit)
-	local fn = rawget(_G, "UnitGetTotalAbsorbs")
-	if not fn or type(unit) ~= "string" then
-		return nil
-	end
-	local ok, value = pcall(fn, unit)
-	if not ok or value == nil or ns.IsHidden(value) or type(value) ~= "number" then
-		return nil
-	end
-	return value
-end
-
 -- An aura on a unit: seconds left and "present", nil and "absent", or nil and
 -- "unknown" when the client hides auras (boss fights, PvP).
 local function readAura(unit, name, filter)
@@ -299,8 +285,6 @@ function Shield.OnCast(spellID, targetName)
 		-- the shield itself (the absorb) outlasts Weakened Soul
 		shieldUntil = now + shieldDuration,
 		shieldFromCast = true,
-		absorbNow = readAbsorb(unitOf[name]),
-		absorbMax = nil,
 	}
 	return true
 end
@@ -349,16 +333,6 @@ local function syncMember(name, unit, now)
 		if absent and now - entry.castAt >= SETTLE then
 			entry.shieldUntil = nil -- the shield broke: all its absorb was used up
 		end
-	end
-
-	-- how much the shield can still absorb: the first reading after the cast is
-	-- its full amount, later ones show what is left of it
-	local absorb = readAbsorb(unit)
-	if absorb and entry then
-		if not entry.absorbMax or absorb > entry.absorbMax then
-			entry.absorbMax = absorb
-		end
-		entry.absorbNow = absorb
 	end
 
 	local secs, state = readAura(unit, WS_NAME, "HARMFUL")
@@ -422,27 +396,6 @@ local function syncMember(name, unit, now)
 	end
 end
 
--- The shield's absorb amount changed (UNIT_ABSORB_AMOUNT_CHANGED): the
--- percentage follows the damage the shield takes in real time.
-function Shield.RefreshAbsorb(unit)
-	if type(unit) ~= "string" or ns.IsHidden(unit) then
-		return
-	end
-	local name = unitName(unit)
-	local entry = name and entries[name]
-	if not entry then
-		return
-	end
-	local absorb = readAbsorb(unit)
-	if not absorb then
-		return
-	end
-	if not entry.absorbMax or absorb > entry.absorbMax then
-		entry.absorbMax = absorb
-	end
-	entry.absorbNow = absorb
-end
-
 -- One unit's auras changed (UNIT_AURA): look at that member at once, so a
 -- shield shows its timer the moment the debuff lands and a cleanse is noticed
 -- without waiting for the next tick.
@@ -491,13 +444,12 @@ function Shield.Rows()
 		for _, row in ipairs(demo) do
 			local left = row.ready and 0 or (row.seconds - (now - row.at))
 			local shielded = row.shield == true
-			local pct = shielded and row.absorbPct or nil
 			if left > 0 then
 				rows[#rows + 1] = { name = row.name, seconds = left, unit = row.unit, class = row.class,
-					role = row.role, shield = shielded, absorbPct = pct }
+					role = row.role, shield = shielded }
 			else
 				rows[#rows + 1] = { name = row.name, ready = true, unit = row.unit, class = row.class,
-					role = row.role, shield = shielded, absorbPct = pct }
+					role = row.role, shield = shielded }
 			end
 		end
 	else
@@ -505,23 +457,12 @@ function Shield.Rows()
 		for name, entry in pairs(entries) do
 			local left = entry.untilAt - now
 			local shielded = (entry.shieldUntil or 0) > now
-			local pct
-			if shielded and entry.absorbNow and entry.absorbMax and entry.absorbMax > 0 then
-				pct = math.floor(entry.absorbNow / entry.absorbMax * 100 + 0.5)
-				if pct < 0 then
-					pct = 0
-				elseif pct > 100 then
-					pct = 100
-				end
-			end
 			if left > 0 then
-				rows[#rows + 1] = { name = name, seconds = left, unit = entry.unit, shield = shielded,
-					absorbPct = pct }
+				rows[#rows + 1] = { name = name, seconds = left, unit = entry.unit, shield = shielded }
 			else
 				-- a member we still track always has a row: the timer running out
 				-- turns it READY (Refresh drops the entry after the grace)
-				rows[#rows + 1] = { name = name, ready = true, unit = entry.unit, shield = shielded,
-					absorbPct = pct }
+				rows[#rows + 1] = { name = name, ready = true, unit = entry.unit, shield = shielded }
 			end
 		end
 	end
@@ -549,7 +490,6 @@ function Shield.SetDemo(list)
 			seconds = row.seconds or 0,
 			ready = row.ready,
 			shield = row.shield,
-			absorbPct = row.absorbPct,
 			unit = row.unit,
 			class = row.class,
 			role = row.role,
@@ -586,13 +526,12 @@ function Shield.Snapshot()
 			wsSecs, wsState = readAura(unit, WS_NAME, "HARMFUL")
 			shSecs, shState = readAura(unit, SHIELD_BUFF_NAME, "HELPFUL")
 		end
-		parts[#parts + 1] = ("%s unit=%s ws=%s/%s sh=%s/%s until=%+.1f shield=%s absorb=%s/%s"):format(
+		parts[#parts + 1] = ("%s unit=%s ws=%s/%s sh=%s/%s until=%+.1f shield=%s"):format(
 			tostring(name), tostring(unit),
 			wsSecs and ("%.1f"):format(wsSecs) or "-", tostring(wsState),
 			shSecs and ("%.1f"):format(shSecs) or "-", tostring(shState),
 			entry.untilAt - now,
-			entry.shieldUntil and ("%+.1f"):format(entry.shieldUntil - now) or "nil",
-			tostring(entry.absorbNow), tostring(entry.absorbMax))
+			entry.shieldUntil and ("%+.1f"):format(entry.shieldUntil - now) or "nil")
 	end
 	table.sort(parts)
 	return ("entries=%d group=%s%s%s"):format(count,

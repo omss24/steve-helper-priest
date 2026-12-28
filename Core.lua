@@ -835,9 +835,8 @@ local function RunDemo()
 	ns.UI.UpdateHud(demo)
 	if ns.Shield then
 		ns.Shield.SetDemo({
-			{ name = "Tank", seconds = 8, shield = true, absorbPct = 72, class = "WARRIOR", unit = "player",
-				role = "TANK" },
-			{ name = "Mage", ready = true, shield = true, absorbPct = 35, class = "MAGE", unit = "player" },
+			{ name = "Tank", seconds = 8, shield = true, class = "WARRIOR", unit = "player", role = "TANK" },
+			{ name = "Mage", ready = true, shield = true, class = "MAGE", unit = "player" },
 		})
 		ns.UI.UpdateShieldPanel()
 	end
@@ -983,20 +982,6 @@ RefreshManaNow = function()
 	end
 end
 
--- The shield absorbed (or lost) damage: the percentage in the panel follows at once.
-function handlers.UNIT_ABSORB_AMOUNT_CHANGED(unit)
-	if not state.enabled or not ns.Shield then
-		return
-	end
-	if type(unit) == "string" and unit ~= "player" and not unit:match("^party") and not unit:match("^raid") then
-		return
-	end
-	ns.Shield.RefreshAbsorb(unit)
-	if ns.UI and ns.UI.UpdateShieldPanel then
-		ns.UI.UpdateShieldPanel()
-	end
-end
-
 function handlers.UNIT_AURA(unit)
 	if not state.enabled or not ns.Shield then
 		return
@@ -1121,7 +1106,6 @@ for _, event in ipairs({
 	"TRAIT_CONFIG_UPDATED", "ACTIVE_TALENT_GROUP_CHANGED", "SPELLS_CHANGED",
 	"PLAYER_SPECIALIZATION_CHANGED", "ACTIVE_PLAYER_SPECIALIZATION_CHANGED",
 	"PLAYER_TALENT_UPDATE", "CHARACTER_POINTS_CHANGED", "UNIT_AURA",
-	"UNIT_ABSORB_AMOUNT_CHANGED",
 }) do
 	pcall(events.RegisterEvent, events, event)
 end

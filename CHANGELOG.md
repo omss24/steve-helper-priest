@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.11.13
+
+- Reverted the "shield absorb %" feature (1.11.9): the rows show the timer / `READY` again with no blue percentage,
+  no `UnitGetTotalAbsorbs` reading and no `UNIT_ABSORB_AMOUNT_CHANGED` handler - the panel kept hiding when a
+  shielded member took damage, and the helper is wanted working first. The rest of the tracker (portrait, class,
+  role, colour, highlight, click to target, alphabet, debug log) is unchanged.
+
 ## 1.11.12
 
 - Debugging for the Weakened Soul tracker: `/sph debug` (alias `/sph shieldlog`) toggles a chat log of every panel
