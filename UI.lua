@@ -341,8 +341,12 @@ function UI.UpdateHud(st)
 		return
 	end
 	if st == ns.state and not st.inCombat then
-		-- the window lingers after a fight with its last numbers (the timers keep
-		-- updating, the mana delta does not follow the player around)
+		-- the window lingers after a fight with its last numbers (the mana delta
+		-- does not follow the player around), but the last-heal line still shows
+		-- what was cast since
+		if st.lastHeal then
+			lastText:SetText("Last heal: " .. st.lastHeal)
+		end
 		return
 	end
 	local hasTalent = (st.pct or 0) > 0

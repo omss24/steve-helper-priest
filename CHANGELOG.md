@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.15.8
+
+- **In a fight the client hands auras out as secret values** (the log shows every read as `secret`): the tracker was
+  throwing those away as "unknown", so it lost the one thing that still counts - the aura *is* on that character.
+  Now a non-nil answer from `C_UnitAuras` means "it is on them" even when the time/charges cannot be read:
+  - **Prayer of Mending** follows the jump in fights again, 30 s refreshed per jump, and the charges are counted off
+    (5, 4, 3 ...) when the aura does not give them;
+  - the **shield highlight** holds while the aura is really there and drops the moment the aura is gone (a shield
+    eaten by damage), instead of trusting the cast timer.
+- `/sph debug` now says *why* an aura is unknown (`secret`, `no-time`, `time-0`, `time-odd`, `call`) and prints which
+  member holds the mending and its charge count.
+- The lingering combat window now also updates its `Last heal:` line with heals cast after the fight (a Lesser Heal
+  between pulls used to be ignored there).
+
 ## 1.15.7
 
 - Fixed the shield highlight vanishing a few seconds after the cast while the shield was still up: the absorb the

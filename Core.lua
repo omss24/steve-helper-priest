@@ -718,6 +718,9 @@ local function OnHealCast(spellID, sentTo)
 		if ns.UI and ns.UI.UpdateIdleHud then
 			ns.UI.UpdateIdleHud()
 		end
+		if ns.UI and ns.UI.UpdateHud then
+			ns.UI.UpdateHud(state) -- the lingering combat window shows the new last heal
+		end
 		return
 	end
 	if (state.pct or 0) <= 0 then
