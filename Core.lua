@@ -1020,6 +1020,18 @@ function handlers.UNIT_AURA(unit)
 	end
 end
 
+function handlers.UNIT_ABSORB_AMOUNT_CHANGED(unit)
+	if not state.enabled or not ns.Timers then
+		return
+	end
+	if type(unit) == "string" and unit ~= "player" and not unit:match("^party") and not unit:match("^raid") then
+		return
+	end
+	if ns.Timers.NoteAbsorb(unit) and ns.UI and ns.UI.UpdateTimerPanel then
+		ns.UI.UpdateTimerPanel() -- the shield ate damage: it may be used up now
+	end
+end
+
 function handlers.UNIT_POWER_FREQUENT(unit, powerToken)
 	if unit and unit ~= "player" then
 		return
@@ -1131,6 +1143,7 @@ for _, event in ipairs({
 	"TRAIT_CONFIG_UPDATED", "ACTIVE_TALENT_GROUP_CHANGED", "SPELLS_CHANGED",
 	"PLAYER_SPECIALIZATION_CHANGED", "ACTIVE_PLAYER_SPECIALIZATION_CHANGED",
 	"PLAYER_TALENT_UPDATE", "CHARACTER_POINTS_CHANGED", "UNIT_AURA",
+	"UNIT_ABSORB_AMOUNT_CHANGED",
 }) do
 	pcall(events.RegisterEvent, events, event)
 end

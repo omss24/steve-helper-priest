@@ -264,6 +264,20 @@ local function inRange(unit)
 	return inside == true, true
 end
 
+-- How much absorb the client says is left on a unit, or nil when it does not
+-- say (the value can come back secret, like the mana one).
+local function absorbLeft(unit)
+	local fn = rawget(_G, "UnitGetTotalAbsorbs")
+	if not fn then
+		return nil
+	end
+	local ok, total = pcall(fn, unit)
+	if not ok or ns.IsHidden(total) or type(total) ~= "number" or total < 0 then
+		return nil
+	end
+	return total
+end
+
 -- An aura on a unit: seconds left and "present", nil and "absent", or nil and
 -- "unknown" when the client hides auras (boss fights, PvP).
 local function readAura(unit, name, filter)
@@ -299,17 +313,19 @@ local function readAura(unit, name, filter)
 	if expires <= 0 then
 		-- the client gave no expiration time (0 = runs forever, or it is not
 		-- telling us): keep our own timer instead of ending it right here
-		return nil, "unknown"
+		return nil, "unknown", true
 	end
 	local left = expires - GetTime()
 	if left <= 0 or left > 300 then
-		return nil, "unknown" -- an expired or nonsense time is no use either
+		return nil, "unknown", true -- the aura is there, the time is no use
 	end
 	return left, "present"
 end
 
 local function newEffect()
-	return { untilAt = 0, castAt = 0, fromCast = false, seen = false }
+	-- exists: what the client last said about the aura itself - true (it is
+	-- there), false (it is gone) or nil (the client hides auras)
+	return { untilAt = 0, castAt = 0, fromCast = false, seen = false, exists = nil }
 end
 
 local function memberFor(name, unit)
@@ -328,10 +344,11 @@ end
 -- shows it, our own cast timer stands when the client hides it. Returns the
 -- state the aura reported ("present" / "absent" / "unknown").
 local function syncEffect(effect, unit, now, auraName, filter, inside, rangeKnown)
-	local secs, state = readAura(unit, auraName, filter)
+	local secs, state, exists = readAura(unit, auraName, filter)
 	if state == "present" and secs then
 		effect.untilAt = now + secs
 		effect.seen = true
+		effect.exists = true
 		return "present"
 	end
 	if state == "absent" then
@@ -343,9 +360,13 @@ local function syncEffect(effect, unit, now, auraName, filter, inside, rangeKnow
 		if absent then
 			effect.untilAt = 0
 			effect.seen = false
+			effect.exists = false
 			return "absent"
 		end
+		effect.exists = nil -- out of range: the client shows nothing either way
+		return state
 	end
+	effect.exists = exists
 	return state
 end
 
@@ -400,6 +421,8 @@ function Timers.OnCast(spellID, targetName)
 		member.shield.untilAt = now + shieldDuration
 		member.shield.castAt = now
 		member.shield.fromCast = true
+		member.shield.exists = nil
+		member.shield.optimisticAt = now -- it is certainly up right now
 	end
 	return true
 end
@@ -444,6 +467,24 @@ local function syncMember(name, unit, now)
 		-- timer of our own instead of showing READY while it is really blocked
 		member.ws.untilAt = now + wsDuration
 	end
+
+	-- The client hides the aura (a fight), so the cast timer is our only word
+	-- on the shield - but the absorb it still reports tells us when the shield
+	-- has been used up: then it is gone, and so is the row highlight.
+	if shieldState ~= "present" and shieldState ~= "absent" then
+		if member.shield.untilAt > now then
+			local total = absorbLeft(unit)
+			member.shield.absorb = total
+			if total == 0 then
+				member.shield.untilAt = 0
+				member.shield.exists = false
+				member.shield.optimisticAt = nil
+				Timers.Debug(("%s: shield used up (absorb 0) - cleared"):format(tostring(name)), true)
+			end
+		else
+			member.shield.absorb = nil
+		end
+	end
 	Timers.Debug(("%s: renew %s, shield %s, ws %s"):format(tostring(name), tostring(renewState),
 		tostring(shieldState), tostring(wsState)))
 end
@@ -459,6 +500,30 @@ function Timers.RefreshUnit(unit)
 		return
 	end
 	syncMember(name, unit, GetTime())
+end
+
+-- The absorb on a unit changed (UNIT_ABSORB_AMOUNT_CHANGED): if we think a
+-- shield is on them, look again - a shield that just ate its last point has
+-- to drop off the panel right away, not on the next tick.
+local lastAbsorbCheck = 0
+
+-- True when it looked (and the panel should be redrawn), false when it did not.
+function Timers.NoteAbsorb(unit)
+	if type(unit) ~= "string" or ns.IsHidden(unit) then
+		return false
+	end
+	local now = GetTime()
+	if now - lastAbsorbCheck < 0.2 then
+		return false
+	end
+	local name = unitName(unit)
+	local member = name and members[name]
+	if not member or member.shield.untilAt <= now then
+		return false
+	end
+	lastAbsorbCheck = now
+	syncMember(name, unit, now)
+	return true
 end
 
 -- Sync every member with its real auras and drop the ones that left the group.
@@ -506,6 +571,26 @@ function Timers.Refresh()
 	end
 end
 
+-- Is the shield (the absorb) really on that character? The row is highlighted
+-- for that, so the addon only says yes when the client actually shows the aura
+-- (or, while the client hides auras, when it still reports absorb on them).
+-- A shield eaten by damage is gone at once, even if Weakened Soul runs on.
+local function shieldIsUp(member, now)
+	if member.shield.untilAt <= now then
+		return false
+	end
+	if member.shield.exists == false then
+		return false
+	end
+	if member.shield.exists == true then
+		return true
+	end
+	if member.shield.optimisticAt and now - member.shield.optimisticAt <= 2 then
+		return true -- just cast: it cannot be gone already
+	end
+	return (member.shield.absorb or 0) > 0
+end
+
 local function makeRow(name, unit, member, now)
 	local row = { name = name, unit = unit }
 	if member then
@@ -515,7 +600,7 @@ local function makeRow(name, unit, member, now)
 		if member.ws.untilAt > now then
 			row.shieldLeft = member.ws.untilAt - now
 		end
-		row.shieldUp = member.shield.untilAt > now
+		row.shieldUp = shieldIsUp(member, now)
 	end
 	return row
 end
@@ -651,12 +736,13 @@ function Timers.Snapshot()
 			shSecs, shState = readAura(unit, SHIELD_NAME, "HELPFUL")
 			rnSecs, rnState = readAura(unit, RENEW_NAME, "HELPFUL")
 		end
-		parts[#parts + 1] = ("%s unit=%s ws=%s/%s sh=%s/%s rn=%s/%s wsLeft=%+.1f shLeft=%+.1f renewLeft=%+.1f"):format(
+		parts[#parts + 1] = ("%s unit=%s ws=%s/%s sh=%s/%s rn=%s/%s wsLeft=%+.1f shLeft=%+.1f renewLeft=%+.1f shUp=%s/%s/absorb=%s"):format(
 			tostring(name), tostring(unit),
 			wsSecs and ("%.1f"):format(wsSecs) or "-", tostring(wsState),
 			shSecs and ("%.1f"):format(shSecs) or "-", tostring(shState),
 			rnSecs and ("%.1f"):format(rnSecs) or "-", tostring(rnState),
-			member.ws.untilAt - now, member.shield.untilAt - now, member.renew.untilAt - now)
+			member.ws.untilAt - now, member.shield.untilAt - now, member.renew.untilAt - now,
+			tostring(shieldIsUp(member, now)), tostring(member.shield.exists), tostring(member.shield.absorb))
 	end
 	table.sort(parts)
 	return ("entries=%d group=%s%s%s"):format(count,

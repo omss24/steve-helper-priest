@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.12.4
+
+- Fixed the row staying highlighted after the shield was **used up by damage**. The bar now means "my shield is
+  really on that character": the Weakened Soul aura alone no longer lights the row up once the shield itself is
+  gone, and the panel keeps the highlight only while the shield is confirmed (the Power Word: Shield aura, or -
+  when the client hides auras in a fight - a positive `UnitGetTotalAbsorbs`). The `SHIELD` column still counts
+  Weakened Soul down as before.
+- Added `UNIT_ABSORB_AMOUNT_CHANGED` so a shield that eats its last damage drops off the panel at once instead of
+  on the next tick.
+- The debug snapshot (`/sph debug`, `/sph timers`) now also prints whether the row is highlighted and what the
+  client reports for the absorb.
+
 ## 1.12.3
 
 - Your own character is now the **top row** of the timers panel, with the rest of the party in the game's own party

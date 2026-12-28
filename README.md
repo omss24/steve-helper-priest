@@ -65,9 +65,10 @@ mana the fight regenerated and how much mana you had before and after.
     do not have it.
   - `SHIELD` — seconds until you can shield them again (`8s` in white, gold in the last 3 s), or a green `READY`
     the moment Weakened Soul drops.
-  The row of anyone who currently **has** Weakened Soul is highlighted with a gold bar behind it (hotter orange in
-  the last 3 s); after the debuff drops the row keeps a **blue** highlight while the shield itself (the absorb) is
-  still on that character. It only shows **in combat**, and stays up for 30 s after a fight ends so you can see
+  The row of anyone who is currently **carrying your shield** is highlighted: **gold** behind it while they cannot
+  be shielded again (hotter orange in the last 3 s), **blue** once Weakened Soul is gone but the absorb is still on
+  them. A shield that is **used up by damage** drops the bar right away — the countdown stays only while Weakened
+  Soul is still running. It only shows **in combat**, and stays up for 30 s after a fight ends so you can see
   your last renews and shields drop. It follows the HUD when you drag it and shows the first 10 names in a raid.
 - **Large numbers are shortened** the way the game's own UI does: `980` stays `980`, then `1k`, `1.5k`,
   `12.8k`, `2.3m` — in the HUD, the combat and run reports, and the chat lines.
@@ -193,9 +194,13 @@ Every row carries the character's **portrait** (`SetPortraitTexture`), the **cla
 atlas; no icon when the game has no role assigned) and the name in the **class colour**, then the two columns:
 
 - `RENEW` — `12s` in green (gold in the last 3 seconds) while your Renew is on them, or `-`.
-- `SHIELD` — `8s` in white (gold in the last 3 seconds) until Weakened Soul drops, or a green `READY`. The row
-  behind it is highlighted **gold** while Weakened Soul is up (orange in the last 3 s) and **blue** while the shield
-  absorb itself is still on them (the buff outlasts the debuff); a `READY` row with no shield left is plain.
+- `SHIELD` — `8s` in white (gold in the last 3 seconds) until Weakened Soul drops, or a green `READY`.
+
+The bar behind a row means **your shield is on that character**: **gold** while Weakened Soul is up too (orange in
+the last 3 s), **blue** once you could shield again but the absorb is still on them (the buff outlasts the debuff).
+A row with no shield on it is plain — no gold, no blue — even while the `SHIELD` column keeps counting down the
+Weakened Soul you still have to wait for. So when a shield is **eaten by damage** the highlight goes away at once,
+and only the countdown remains until Weakened Soul runs out.
 
 **Click a row to target that character.** The click goes through a secure target button (one per group member,
 bound out of combat), so it also works inside a fight, where the game blocks addon targeting. Hovering a row shows
@@ -215,6 +220,11 @@ Where the numbers come from:
   rather than ending them. This runs per unit on the `UNIT_AURA` event; the once-a-second ticker is only the safety
   net. A party member carrying your Renew or another priest's Weakened Soul gets the real numbers even though the
   addon did not cast it.
+- **The shield eaten by damage**: the aura going away is the first sign (it drops the highlight in the same
+  moment). Where the client hides auras — a boss fight — the addon reads `UnitGetTotalAbsorbs` instead and drops
+  the highlight as soon as the absorb it reports is used up (`UNIT_ABSORB_AMOUNT_CHANGED`), instead of keeping it
+  up for the rest of the 30 s cast timer. If the client will not report the absorb either, no highlight is guessed:
+  the columns keep working off the cast timers.
 - **Boss fights / PvP**: Forever hides aura data there, so the panel falls back to your own cast timers.
   `/sph timers` prints the current rows, per member, and whether auras are readable right now.
 - The rows keep the party frame order the whole fight (a row that turns `READY` or loses its Renew keeps its place

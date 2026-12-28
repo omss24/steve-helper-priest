@@ -834,15 +834,22 @@ function UI.UpdateTimerPanel()
 				row.renew:SetText("-")
 				setColor(row.renew, MUTED)
 			end
-			-- SHIELD: seconds until it can be used again, or READY
+			-- SHIELD: seconds until it can be used again, or READY. The bar behind
+			-- the row only means "my shield is really on them": gold while they
+			-- cannot be shielded again, blue once they can but the absorb is up.
+			-- A shield eaten by damage drops the bar at once.
 			if data.shieldLeft then
 				local secs = math.ceil(data.shieldLeft)
-				if secs <= 3 then
-					row.bg:SetColorTexture(1, 0.55, 0.25, 0.34)
+				if data.shieldUp then
+					if secs <= 3 then
+						row.bg:SetColorTexture(1, 0.55, 0.25, 0.34)
+					else
+						row.bg:SetColorTexture(1, 0.82, 0.20, 0.20)
+					end
+					row.bg:Show()
 				else
-					row.bg:SetColorTexture(1, 0.82, 0.20, 0.20)
+					row.bg:Hide()
 				end
-				row.bg:Show()
 				row.value:SetText(("%ds"):format(secs))
 				setColor(row.value, secs <= 3 and GOLD or WHITE)
 			else
