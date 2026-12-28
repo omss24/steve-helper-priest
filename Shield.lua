@@ -210,7 +210,16 @@ local function readAura(unit, name, filter)
 	if not okField or expires == nil or ns.IsHidden(expires) or type(expires) ~= "number" then
 		return nil, "unknown"
 	end
-	return math.max(0, expires - GetTime()), "present"
+	if expires <= 0 then
+		-- the client gave no expiration time (0 = runs forever, or it is not
+		-- telling us): keep our own timer instead of ending it right here
+		return nil, "unknown"
+	end
+	local left = expires - GetTime()
+	if left <= 0 or left > 300 then
+		return nil, "unknown" -- an expired or nonsense time is no use either
+	end
+	return left, "present"
 end
 
 -- Power Word: Shield went off: the timer starts right here, so the panel
@@ -354,6 +363,9 @@ local function syncMember(name, unit, now)
 	end
 
 	if entry then
+		if entry.untilAt <= now and not entry.readyAt then
+			entry.readyAt = now -- never leave a finished timer without its grace stamp
+		end
 		local shielded = entry.shieldUntil and entry.shieldUntil > now
 		-- the row lives while the debuff or the shield is on, then a short grace
 		if not shielded and entry.untilAt <= now and entry.readyAt and now - entry.readyAt >= READY_SECONDS then
@@ -455,7 +467,9 @@ function Shield.Rows()
 			if left > 0 then
 				rows[#rows + 1] = { name = name, seconds = left, unit = entry.unit, shield = shielded,
 					absorbPct = pct }
-			elseif shielded or (entry.readyAt and now - entry.readyAt < READY_SECONDS) then
+			else
+				-- a member we still track always has a row: the timer running out
+				-- turns it READY (Refresh drops the entry after the grace)
 				rows[#rows + 1] = { name = name, ready = true, unit = entry.unit, shield = shielded,
 					absorbPct = pct }
 			end

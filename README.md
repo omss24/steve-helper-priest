@@ -200,7 +200,8 @@ Where the numbers come from:
   appear on that target.
 - **The real aura**: whenever the client lets addons read auras, the timer is corrected against the actual
   Weakened Soul debuff (exact remaining time, the real duration learned from it, and a cleanse or dispel noticed
-  early). This runs per unit on the `UNIT_AURA` event, so the debuff landing or dropping shows up at once; the
+  early). An aura the client reports without a usable expiration time (`0`, or a nonsense far-future stamp) is
+  ignored for timing: the addon keeps its own cast timers rather than ending them. This runs per unit on the `UNIT_AURA` event, so the debuff landing or dropping shows up at once; the
   once-a-second ticker is only the safety net. A party member with Weakened Soul that the addon did not shield —
   another priest's shield, or one cast before you reloaded — gets a row as well.
 - **Boss fights / PvP**: Forever hides aura data there, so the panel falls back to your own cast timer for the

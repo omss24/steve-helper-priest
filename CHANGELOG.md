@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.11.11
+
+- Fixed the Weakened Soul panel hiding as soon as a shielded member took damage: when the client reports the aura
+  without an expiration time (`expirationTime == 0`, which it does in a fight), the timer was set to "now" and the
+  rows vanished. A zero (or absurdly far) expiration is now treated as "the client has no timer for us": the
+  addon keeps its own cast timers.
+- `Rows()` can no longer drop a member the addon still tracks: while an entry exists its row is drawn (READY once
+  the timer is over) and a finished timer always gets its grace stamp, so the row goes away after the usual 15 s.
+
 ## 1.11.10
 
 - Fixed the Weakened Soul panel not showing after the last reload: the click buttons were created as **children of
