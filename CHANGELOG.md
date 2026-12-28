@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.11.9
+
+- Weakened Soul rows now show how much of the shield is left to **absorb**, in blue after the timer
+  (`Tank 8s 72%`, `Tank READY 35%`). The first reading of `UnitGetTotalAbsorbs` after the cast is taken as the
+  shield's full size, and `UNIT_ABSORB_AMOUNT_CHANGED` updates the percentage every time the shield soaks damage,
+  so it moves in real time. When the client hides the absorb number (secret values) the percentage is left out
+  and the timer keeps running; `/sph demo` shows `8s 72%` and `READY 35%`.
+
 ## 1.11.8
 
 - Every Weakened Soul row is now **clickable to target that character**: an invisible secure target button sits over

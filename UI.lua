@@ -755,6 +755,8 @@ function UI.UpdateShieldPanel()
 				row.portraitUnit = nil
 				row.portrait:Hide()
 			end
+			-- how much of the shield is left to absorb, in blue after the timer
+			local absorbSuffix = data.absorbPct and ("  |cff73bfff%d%%|r"):format(data.absorbPct) or ""
 			if data.ready then
 				-- still highlighted (blue) while the shield itself is on the character
 				if data.shield then
@@ -763,7 +765,7 @@ function UI.UpdateShieldPanel()
 				else
 					row.bg:Hide()
 				end
-				row.value:SetText("READY")
+				row.value:SetText("READY" .. absorbSuffix)
 				setColor(row.value, GREEN)
 			else
 				local secs = math.ceil(data.seconds)
@@ -774,7 +776,7 @@ function UI.UpdateShieldPanel()
 					row.bg:SetColorTexture(1, 0.82, 0.20, 0.20)
 				end
 				row.bg:Show()
-				row.value:SetText(("%ds"):format(secs))
+				row.value:SetText(("%ds"):format(secs) .. absorbSuffix)
 				setColor(row.value, secs <= 3 and GOLD or WHITE)
 			end
 			row:Show()

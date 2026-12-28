@@ -60,6 +60,9 @@ mana the fight regenerated and how much mana you had before and after.
   member you shielded — their **portrait**, **class icon**, **party role icon** (tank / healer / damage, as the game
   assigns it) and name in the class colour, with the seconds left on
   their Weakened Soul debuff (`Tank 8s`, gold in the last 3 s) and a green `READY` the moment the debuff drops.
+  The row also shows how much of the **shield is left to absorb**, in blue after the timer (`Tank 8s 72%`,
+  `Tank READY 35%`): the first reading after the cast is the shield's full size, and every hit it soaks updates
+  the percentage in real time - see [Weakened Soul tracker](#weakened-soul-tracker).
   The row of anyone who currently **has** Weakened Soul is highlighted with a gold bar behind it (hotter orange in
   the last 3 s), so it reads at a glance who is still on cooldown and who is free to shield. Once the debuff drops
   the row says `READY` — and keeps a **blue** highlight while the shield itself (the absorb) is still on that
@@ -202,6 +205,11 @@ Where the numbers come from:
   another priest's shield, or one cast before you reloaded — gets a row as well.
 - **Boss fights / PvP**: Forever hides aura data there, so the panel falls back to your own cast timer for the
   15 s. `/sph shield` prints the current rows and whether auras are readable right now.
+- **How much absorb is left**: `UnitGetTotalAbsorbs(unit)` is read at the cast (that first number is the shield's
+  full amount) and again on `UNIT_ABSORB_AMOUNT_CHANGED`, which the game fires every time the shield soaks damage
+  - so the blue percentage after the timer (`8s 72%`) follows the hits in real time. The total of all absorbs on
+  that member is used (so a second shield adds into it), and when the client hides the absorb number the
+  percentage is simply left out while the timer keeps running.
 - Party members who leave the group are dropped from the list, and the list is capped at 6 rows.
 - The rows always stay in the same alphabetical order (`Alpha`, `Mage`, `Tank`) — a row that turns `READY` keeps its
   place instead of jumping up, so the panel does not reshuffle while you heal.
