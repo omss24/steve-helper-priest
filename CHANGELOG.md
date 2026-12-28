@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.14.0
+
+- Heals are now classified **expensive** / **cheap**: **Lesser Heal** is the only cheap one, everything else is
+  expensive. During a fight the addon counts how many of each were cast and how many went out **paid in full** (no
+  Litany of Light discount - first cast of the fight, a repeated spell, or no talent).
+- The combat report has a new **CASTS** section with those numbers:
+  `CASTS 12` / `Expensive heals 10 (4 paid in full)` / `Cheap heals 2 (1 paid in full)`. The cheap line only shows
+  when a cheap heal was cast.
+- The report's line pool grew from 12 to 14 rows so the new section always fits.
+
 ## 1.13.1
 
 - The timers panel column headers are now the **spell icons** (Renew, Prayer of Mending, Power Word: Shield)

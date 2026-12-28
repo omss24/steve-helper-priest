@@ -26,6 +26,16 @@ local HEALS = {
 		{ 1277376, 0 }, { 1277377, 0 }, { 1277378, 0 } },
 }
 
+-- Cheap heals: the almost-free ones. Everything else is an expensive heal, and
+-- paying one of those in full is what costs the priest real mana.
+local CHEAP_HEALS = {
+	["Lesser Heal"] = true,
+}
+
+function ns.IsCheapHeal(name)
+	return name ~= nil and CHEAP_HEALS[name] == true
+end
+
 local byID = {}
 for name, ranks in pairs(HEALS) do
 	for _, rank in ipairs(ranks) do
@@ -58,7 +68,7 @@ function ns.HealInfo(spellID, sentTo)
 	if info.name == "Penance" and atEnemy(sentTo) then
 		return nil
 	end
-	return info.name, info.cost
+	return info.name, info.cost, CHEAP_HEALS[info.name] == true
 end
 
 -- The heal's spell-family name without a cast context (used by the damage

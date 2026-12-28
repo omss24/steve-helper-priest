@@ -49,7 +49,10 @@ mana the fight regenerated and how much mana you had before and after.
     (Renew and its ticks, Prayer of Mending, Holy Nova, Desperate Prayer, procs), **shield absorb**
     (Power Word: Shield and other absorbs), and the **overheal** of each heal row when the client reports it,
   - the **mana regen** split by the 5-second rule: `In 5s rule (casting)` and `Outside 5s rule`, each with the
-    seconds the fight spent there.
+    seconds the fight spent there,
+  - a **CASTS** section: how many of the fight's heals were **expensive** (everything except Lesser Heal) and how
+    many **cheap** (Lesser Heal), and for each how many went out **paid in full** — no Litany of Light discount on
+    them (`Expensive heals  12  (5 paid in full)`). The cheap line only appears when you actually cast one.
 - **After a dungeon or raid run** (when you leave the instance) it shows a **run report**: fights, run time,
   time in combat, total healing (cast-time / instant / absorb / overheal), the top heal, heals cast, and with
   Litany of Light the best streak, the mana saved and the discounted heals, plus the average mana (in fights
@@ -132,6 +135,9 @@ Then `/reload` in game (or restart the client).
   healing spell are in `Spells.lua`).
 - Ranks of the same spell are the same spell (the talent compares names).
 - Penance heals allies and hurts enemies — only the friendly cast counts.
+- **Cheap vs expensive**: **Lesser Heal** is the only cheap heal; every other heal is expensive. A cast is
+  **paid in full** when no Litany of Light discount came with it — the first heal of the fight, a repeated spell, or
+  any cast without the talent.
 - **Power Word: Shield does not count as a heal**: it does not break a streak and does not start one. So
   `Renew → Shield → Heal` still gets the discount, while `Renew → Shield → Renew` does not.
 

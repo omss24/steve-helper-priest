@@ -18,6 +18,10 @@ local state = {
 	manaSaved = 0,
 	casts = 0,
 	discounts = 0,
+	expensiveCasts = 0, -- heals that cost real mana (everything but Lesser Heal)
+	expensiveFull = 0, -- ... of those, the ones paid in full (no discount)
+	cheapCasts = 0, -- Lesser Heal casts
+	cheapFull = 0,
 	manaBefore = nil, -- mana percent when the fight started (plain number, when readable)
 	manaNow = nil, -- live mana percent while in combat
 	manaAfter = nil,
@@ -131,6 +135,18 @@ local function SnapshotPreCombatMana()
 	state.preCombatManaText = state.preCombatMana and nil or ManaText()
 end
 
+-- How the fight's heals split up: expensive or cheap, and how many of each
+-- were paid in full (no discount).
+local function CastStats(st)
+	st = st or state
+	return {
+		expensive = st.expensiveCasts or 0,
+		expensiveFull = st.expensiveFull or 0,
+		cheap = st.cheapCasts or 0,
+		cheapFull = st.cheapFull or 0,
+	}
+end
+
 local function ResetCombatStats()
 	state.costs = 0
 	state.manaNow = nil
@@ -139,6 +155,10 @@ local function ResetCombatStats()
 	state.manaSaved = 0
 	state.casts = 0
 	state.discounts = 0
+	state.expensiveCasts = 0
+	state.expensiveFull = 0
+	state.cheapCasts = 0
+	state.cheapFull = 0
 	state.lastKind = nil
 	state.lastGain = 0
 end
@@ -400,6 +420,7 @@ local function EndCombat()
 				manaSaved = state.manaSaved,
 				casts = state.casts,
 				discounts = state.discounts,
+				castStats = CastStats(),
 				newStreak = newStreak and state.maxStreak > 0,
 				newMana = newMana and state.manaSaved > 0,
 				bestStreak = db.bestStreak,
@@ -412,6 +433,7 @@ local function EndCombat()
 			data = {
 				hasTalent = false,
 				casts = state.casts,
+				castStats = CastStats(),
 				bestStreak = db.bestStreak,
 				bestMana = db.bestMana,
 				totalMana = db.totalMana,
@@ -623,6 +645,21 @@ local function ApplyHealCast(st, name, cost, now)
 	end
 
 	st.casts = (st.casts or 0) + 1
+	-- expensive or cheap, and paid in full when no Litany of Light discount
+	-- came with it (no talent, first cast of the fight, or a repeated spell)
+	local cheap = ns.IsCheapHeal and ns.IsCheapHeal(name)
+	local full = not (applied and (st.pct or 0) > 0)
+	if cheap then
+		st.cheapCasts = (st.cheapCasts or 0) + 1
+		if full then
+			st.cheapFull = (st.cheapFull or 0) + 1
+		end
+	else
+		st.expensiveCasts = (st.expensiveCasts or 0) + 1
+		if full then
+			st.expensiveFull = (st.expensiveFull or 0) + 1
+		end
+	end
 	if (st.pct or 0) <= 0 then
 		-- no Litany of Light: the previous-heal tracker runs, nothing to save
 		st.lastKind = nil
@@ -907,6 +944,7 @@ local function RunDemo()
 				manaSaved = demo.manaSaved,
 				casts = demo.casts,
 				discounts = demo.discounts,
+				castStats = CastStats(demo),
 				newStreak = false,
 				newMana = false,
 				bestStreak = db.bestStreak or 0,

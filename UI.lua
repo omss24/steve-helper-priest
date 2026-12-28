@@ -18,7 +18,7 @@ local SUMMARY_W = 380
 local SUMMARY_H = 190
 local SUMMARY_LINE_TOP = 125 -- y of the first breakdown line
 local SUMMARY_ROW_STEP = 20
-local SUMMARY_LINE_POOL = 12
+local SUMMARY_LINE_POOL = 14
 local DEFAULT_X, DEFAULT_Y = 0, 180
 local SUMMARY_SECONDS = 60
 local REPORT_FADE_OUT = 0.3 -- quick fade once a report is dismissed or its time is up
@@ -1190,7 +1190,7 @@ end
 -- Fills the breakdown lines of the report - mana before/after the fight, the
 -- healing from the game's damage meter and the mana the fight regenerated - or
 -- hides them when there is nothing.
-local function applyBreakdown(b, regen, mana)
+local function applyBreakdown(b, regen, mana, castStats)
 	local lines = {}
 
 	if mana and mana.before and mana.after then
@@ -1227,6 +1227,22 @@ local function applyBreakdown(b, regen, mana)
 		lines[#lines + 1] = { header = true, label = "MANA REGEN", value = ns.FormatNumber(total) }
 		lines[#lines + 1] = { label = "In 5s rule (casting)", value = ns.FormatNumber(regen.inner or 0) .. secondsSuffix(regen.innerSeconds) }
 		lines[#lines + 1] = { label = "Outside 5s rule", value = ns.FormatNumber(regen.outer or 0) .. secondsSuffix(regen.outerSeconds) }
+	end
+
+	-- Expensive (everything but Lesser Heal) against cheap heals, and how many
+	-- of each went out paid in full - no Litany of Light discount on them.
+	if castStats then
+		local expensive = castStats.expensive or 0
+		local cheap = castStats.cheap or 0
+		if expensive + cheap > 0 then
+			lines[#lines + 1] = { header = true, label = "CASTS", value = tostring(expensive + cheap) }
+			lines[#lines + 1] = { label = "Expensive heals",
+				value = ("%d  |cff9c9488(%d paid in full)|r"):format(expensive, castStats.expensiveFull or 0) }
+			if cheap > 0 then
+				lines[#lines + 1] = { label = "Cheap heals",
+					value = ("%d  |cff9c9488(%d paid in full)|r"):format(cheap, castStats.cheapFull or 0) }
+			end
+		end
 	end
 
 	local lineTop = summaryHasTalent and SUMMARY_LINE_TOP or SUMMARY_NOTE_TOP
@@ -1317,7 +1333,7 @@ function UI.ShowSummary(data, onHidden)
 		sumNote:Show()
 	end
 
-	applyBreakdown(data.breakdown, data.regen, data.mana)
+	applyBreakdown(data.breakdown, data.regen, data.mana, data.castStats)
 	UI.HideRunReport(true) -- the fight report takes the spot
 
 	summaryFadeIn:Stop()
