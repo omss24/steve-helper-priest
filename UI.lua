@@ -424,7 +424,8 @@ function UI.UpdateHud(st)
 		setColor(gainText, GREEN)
 	elseif st.lastKind == "same" then
 		gainText:SetText("NO BONUS (same spell)")
-		setColor(gainText, RED)
+		-- a cheap spell (Lesser Heal) repeating is no mistake: no red for it
+		setColor(gainText, st.lastCheap and BLUE or RED)
 	elseif st.lastKind == "first" then
 		gainText:SetText("NO BONUS (first heal)")
 		setColor(gainText, MUTED)

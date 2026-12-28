@@ -652,6 +652,7 @@ local function ApplyHealCast(st, name, cost, now)
 	-- expensive or cheap, and paid in full when no Litany of Light discount
 	-- came with it (no talent, first cast of the fight, or a repeated spell)
 	local cheap = ns.IsCheapHeal and ns.IsCheapHeal(name)
+	st.lastCheap = cheap == true
 	local full = not (applied and (st.pct or 0) > 0)
 	if cheap then
 		st.cheapCasts = (st.cheapCasts or 0) + 1

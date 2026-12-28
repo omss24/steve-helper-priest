@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.15.1
+
+- A repeated **cheap** heal (Lesser Heal) no longer shows `NO BONUS (same spell)` in red - it is drawn in blue, the
+  same way the "first heal" message is already neutral grey. Repeated expensive heals stay red.
+
 ## 1.15.0
 
 - The timers panel and the combat HUD are now **one window**: `Steve Priest Helper` on top, then the live mana
