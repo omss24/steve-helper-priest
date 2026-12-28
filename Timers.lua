@@ -520,13 +520,28 @@ local function makeRow(name, unit, member, now)
 	return row
 end
 
--- Rows for the panel: every group member (you included) in alphabetical order,
--- plus anyone still tracked when the client hides the group list.
+-- Where a unit sits in the game's own party / raid frames: party1 first, then
+-- party2 and so on, and you last (the game does not list your own frame among
+-- the party members either). Anything we cannot place goes to the end.
+local function unitOrder(unit)
+	if type(unit) ~= "string" then
+		return math.huge
+	end
+	if unit == "player" then
+		return math.huge / 2
+	end
+	local index = tonumber(unit:match("^party(%d+)$")) or tonumber(unit:match("^raid(%d+)$"))
+	return index or math.huge
+end
+
+-- Rows for the panel: every group member (you included) in the same order as
+-- the game's party / raid frames, plus anyone still tracked when the client
+-- hides the group list.
 function Timers.Rows()
 	local now = GetTime()
 	local rows = {}
 	if demo then
-		for _, row in ipairs(demo) do
+		for i, row in ipairs(demo) do
 			local age = now - row.at
 			rows[#rows + 1] = {
 				name = row.name,
@@ -536,6 +551,7 @@ function Timers.Rows()
 				renewLeft = row.renew and (row.renew - age) or nil,
 				shieldLeft = row.shield and (row.shield - age) or nil,
 				shieldUp = row.shieldUp == true,
+				order = i,
 			}
 		end
 	else
@@ -550,8 +566,14 @@ function Timers.Rows()
 				rows[#rows + 1] = makeRow(name, member.unit, member, now)
 			end
 		end
+		for _, row in ipairs(rows) do
+			row.order = unitOrder(row.unit)
+		end
 	end
 	table.sort(rows, function(a, b)
+		if a.order ~= b.order then
+			return a.order < b.order
+		end
 		local an, bn = a.name:lower(), b.name:lower()
 		if an ~= bn then
 			return an < bn

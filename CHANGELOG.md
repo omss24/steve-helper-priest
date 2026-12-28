@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.12.2
+
+- The priest timers panel now lists the party in the **same order as the game's own party frames** (party member 1,
+  2, 3, 4, then you at the bottom; in a raid `raid1`..`raid10`) instead of alphabetical order, so you can read it
+  side by side with the native frames.
+
 ## 1.12.1
 
 - The priest timers panel now only shows **in combat** and for **30 seconds after a fight ends** - it hides itself

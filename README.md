@@ -57,7 +57,8 @@ mana the fight regenerated and how much mana you had before and after.
   and over the run) when the client allows reading it and the mana start -> end readings. It stays ~1 minute
   and fades out in 0.3 s once its time is up or you click it, like the combat report.
 - **Priest timers panel**: a small panel right under the combat HUD that lists **every party member, yourself
-  included**, always in the same alphabetical order — never only the ones you happened to shield. Each row carries
+  included**, in **the same order as the game's own party frames** (party member 1, 2, 3, 4, you last) — never
+  only the ones you happened to shield. Each row carries
   the character's **portrait**, **class icon**, **party role icon** (tank / healer / damage, as the game assigns it)
   and name in the class colour, then two columns:
   - `RENEW` — seconds left on your Renew on that character (`12s` in green, gold in the last 3 s), or `-` when they
@@ -180,8 +181,9 @@ records.
 
 Power Word: Shield leaves **Weakened Soul** on its target for 15 seconds — while it is up that target cannot be
 shielded again — and Renew runs for 15 seconds and can be refreshed any time. The panel under the HUD answers both
-questions for the whole group: **every party member is always listed** (you included), in alphabetical order, so the
-list never reshuffles and you never have to hunt for a name.
+questions for the whole group: **every party member is always listed** (you included), in the **same order as the
+game's own party frames** (`party1`, `party2`, ... and you at the bottom, in a raid `raid1`, `raid2`, ...), so the
+panel lines up with the frames you already read and never reshuffles while you heal.
 
 The panel is **only visible in combat**, plus 30 s after a fight ends (then it hides itself, and a new fight brings it
 back); `/sph demo` bypasses that so you can preview it anywhere.
@@ -215,8 +217,8 @@ Where the numbers come from:
   addon did not cast it.
 - **Boss fights / PvP**: Forever hides aura data there, so the panel falls back to your own cast timers.
   `/sph timers` prints the current rows, per member, and whether auras are readable right now.
-- The rows always stay in the same alphabetical order (`Alpha`, `Mage`, `Steve`, `Tank`) — a row that turns `READY`
-  or loses its Renew keeps its place instead of jumping up, so the panel does not reshuffle while you heal.
+- The rows keep the party frame order the whole fight (a row that turns `READY` or loses its Renew keeps its place
+  instead of jumping up), so the panel does not reshuffle while you heal.
 - A member out of range reports no auras at all, which is not a dropped debuff: the panel checks the distance
   (`UnitInRange`) and keeps the cast timer going instead of flipping to `READY`.
 - Members are only dropped when the group really ends (`IsInGroup` answering a plain false), or when the group
@@ -224,7 +226,7 @@ Where the numbers come from:
   `GetNumGroupMembers` coming back secret) the list is kept instead of being emptied, and the party / raid unit
   tokens are probed so the portraits, class, role and click-to-target keep working.
 - Outside a group the addon switches itself off (that is what `/sph demo` is for), and in a raid the panel shows the
-  first 10 names alphabetically.
+  first 10 members in raid order.
 - The click buttons live on `UIParent` (only anchored to the rows): a frame with a secure child cannot be shown or
   hidden in combat, so the panel itself never parents them. Starting a fight no longer hides the windows either
   (only a running `/sph demo` is stopped), and the panel is redrawn as soon as combat begins.
