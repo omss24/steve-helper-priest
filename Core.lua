@@ -701,6 +701,12 @@ local function OnHealCast(spellID, sentTo)
 		return
 	end
 	local name, cost = ns.HealInfo(spellID, sentTo)
+	if ns.Timers and ns.Timers.DebugOn and ns.Timers.DebugOn() then
+		-- /sph debug: every cast the addon sees, so an unknown spell ID shows up
+		ns.Timers.Debug(("cast %s (target %s) -> %s%s"):format(tostring(spellID), tostring(sentTo),
+			tostring(name or "not a heal the addon knows"),
+			name and (", cost " .. tostring(cost)) or ""), true)
+	end
 	if not name then
 		return
 	end

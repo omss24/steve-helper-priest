@@ -378,7 +378,7 @@ local function readAura(unit, name, filter)
 	if expires <= 0 then
 		-- the client gave no expiration time (0 = runs forever, or it is not
 		-- telling us): keep our own timer instead of ending it right here
-		return nil, "unknown", true
+		return nil, "unknown", true, auraCharges(value)
 	end
 	local left = expires - GetTime()
 	if left <= 0 or left > 300 then
@@ -430,7 +430,7 @@ local function syncEffect(effect, unit, now, auraName, filter, inside, rangeKnow
 		effect.seen = true
 		effect.exists = true
 		effect.charges = charges
-		return "present"
+		return "present", true, charges
 	end
 	if state == "absent" then
 		local absent = inside
@@ -443,13 +443,13 @@ local function syncEffect(effect, unit, now, auraName, filter, inside, rangeKnow
 			effect.seen = false
 			effect.exists = false
 			effect.charges = nil
-			return "absent"
+			return "absent", false, nil
 		end
 		effect.exists = nil -- out of range: the client shows nothing either way
-		return state
+		return state, nil, nil
 	end
 	effect.exists = exists
-	return state
+	return state, exists, charges
 end
 
 -- Just after our own cast the aura still runs its full time: learn the length.
@@ -528,13 +528,20 @@ local function syncMember(name, unit, now)
 		renewDuration = renewLen
 	end
 
-	local mendingState = syncEffect(member.mending, unit, now, MENDING_NAME, "HELPFUL", inside, rangeKnown)
+	local mendingState, mendingExists, mendingCharges = syncEffect(member.mending, unit, now, MENDING_NAME, "HELPFUL",
+		inside, rangeKnown)
 	local mendingLen = learnDuration(member.mending, now)
 	if mendingLen then
 		mendingDuration = mendingLen
 	end
 	if mendingState == "present" then
 		clearMendingExcept(name) -- it jumped here: it is not on the old holder any more
+	elseif mendingExists == true then
+		-- the client shows the aura but no usable time: it is still on this
+		-- member (and the tooltip says 30 s again from every jump)
+		member.mending.untilAt = now + mendingDuration
+		member.mending.charges = mendingCharges or member.mending.charges
+		clearMendingExcept(name)
 	end
 
 	local shieldState = syncEffect(member.shield, unit, now, SHIELD_NAME, "HELPFUL", inside, rangeKnown)

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.15.6
+
+- Fixed Prayer of Mending not following the jump when the client reports the aura **without a usable expiry**
+  (`expirationTime` 0, or a nonsense value): the aura is still there, so it now counts as "on this member" with the
+  30 s the tooltip promises after every jump, and the old row drops it as before.
+- Heal ranks the spell table does not list (a new rank, or a server-side spell ID) are recognised by the **name the
+  client gives the spell**, with its mana cost from `C_Spell.GetSpellPowerCost` - so e.g. a Lesser Heal rank that is
+  not in the table still shows as `Last heal: Lesser Heal` and counts as a cheap cast.
+- `/sph debug` now logs every cast the addon sees (`cast 401859 (target Tank) -> Prayer of Mending, cost 210`), and
+  `not a heal the addon knows` when a spell cannot be placed - so a wrong spell ID shows up straight away.
+
 ## 1.15.5
 
 - Back to **one holder** for Prayer of Mending: Forever's tooltip says *"This spell can only be placed on one target

@@ -231,7 +231,8 @@ bound out of combat), so it also works inside a fight, where the game blocks add
 
 Where the numbers come from:
 
-- **Your own casts**: the addon times every Power Word: Shield and Renew you cast (any rank, detected by spell name)
+- **Your own casts**: the addon times every Power Word: Shield and Renew you cast (any rank, detected by spell name,
+  or by the name the client reports for a rank the spell table does not list)
   from the moment the cast lands — the column starts counting down on the cast itself, no waiting for a tick. This
   works everywhere, including boss fights. If the client cannot name the spell for us (another language, a brand new
   rank) the addon learns the spell ID from the aura the first time it sees the effect appear on that target, and it
@@ -245,7 +246,8 @@ Where the numbers come from:
   addon did not cast it.
 - **Prayer of Mending**: the aura carries the charges, so the addon reads the charge count and the time left from it
   whenever auras are readable; your own cast starts it at 5 charges / 30 s right away (and the real duration is
-  learned from the aura). The tooltip is explicit: *"This spell can only be placed on one target at a time per
+  learned from the aura; an aura the client reports without a usable expiry still counts as carried, with 30 s from
+  the jump). The tooltip is explicit: *"This spell can only be placed on one target at a time per
   caster"* — so exactly one row carries it: as soon as the aura shows up on another member the old row drops it, and
   when it leaves a member the rest of the party is checked at once instead of on the next tick, so a fast bounce
   never shows it on the wrong row. The MENDING column appears as soon as you

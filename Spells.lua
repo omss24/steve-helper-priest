@@ -43,6 +43,40 @@ for name, ranks in pairs(HEALS) do
 	end
 end
 
+-- The client's own name / mana cost for a spell, for ranks the table does not
+-- know (a new rank, or a server-side spell ID).
+local function clientSpellName(spellID)
+	local C_Spell = rawget(_G, "C_Spell")
+	if C_Spell and C_Spell.GetSpellName then
+		local ok, value = pcall(C_Spell.GetSpellName, spellID)
+		if ok and type(value) == "string" and not ns.IsHidden(value) then
+			return value
+		end
+	end
+	local fn = rawget(_G, "GetSpellInfo")
+	if fn then
+		local ok, value = pcall(fn, spellID)
+		if ok and type(value) == "string" and not ns.IsHidden(value) then
+			return value
+		end
+	end
+end
+
+local function clientSpellCost(spellID)
+	local C_Spell = rawget(_G, "C_Spell")
+	if C_Spell and C_Spell.GetSpellPowerCost then
+		local ok, costs = pcall(C_Spell.GetSpellPowerCost, spellID)
+		if ok and type(costs) == "table" then
+			for _, cost in ipairs(costs) do
+				local value = type(cost) == "table" and cost.cost or nil
+				if type(value) == "number" and not ns.IsHidden(value) and value > 0 then
+					return value
+				end
+			end
+		end
+	end
+end
+
 local function atEnemy(sentTo)
 	local hostile = UnitCanAttack("player", "target")
 	if ns.IsHidden(hostile) or not hostile then
@@ -63,7 +97,13 @@ function ns.HealInfo(spellID, sentTo)
 	end
 	local info = byID[spellID]
 	if not info then
-		return nil
+		-- a rank the table does not list (a new one, or a server-side ID): the
+		-- client still knows the spell by name, and its mana cost
+		local name = clientSpellName(spellID)
+		if not name or not HEALS[name] then
+			return nil
+		end
+		info = { name = name, cost = clientSpellCost(spellID) or 0 }
 	end
 	if info.name == "Penance" and atEnemy(sentTo) then
 		return nil
@@ -75,7 +115,14 @@ end
 -- meter breakdown to label a spell the client has no name for).
 function ns.HealName(spellID)
 	local info = byID[spellID]
-	return info and info.name or nil
+	if info then
+		return info.name
+	end
+	local name = spellID ~= nil and not ns.IsHidden(spellID) and clientSpellName(spellID) or nil
+	if name and HEALS[name] then
+		return name
+	end
+	return nil
 end
 
 -- Every spell ID of one heal family (all ranks).
