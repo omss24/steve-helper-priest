@@ -82,7 +82,8 @@ mana the fight regenerated and how much mana you had before and after.
   **shield's own time left**: **gold** while the absorb still has time, **hotter orange** in its last 3 s, and gone
   the moment the shield is used up by damage or expires. The `SHIELD` column is separate — that one counts
   **Weakened Soul** down to `READY`. It shows **in combat** and for the 10 s the window stays up after a fight ends, so you
-  can see your last renews and shields drop; a raid shows the first 10 members.
+  can see your last renews and shields drop. In a **raid** the table is off — the window keeps the HUD numbers
+  (mana, last heal, mana saved) and drops the rows.
 - **Large numbers are shortened** the way the game's own UI does: `980` stays `980`, then `1k`, `1.5k`,
   `12.8k`, `2.3m` — in the HUD, the combat and run reports, and the chat lines.
 - Keeps **per-character records**: best streak, best mana saved in one fight, lifetime mana saved, fights, best
@@ -203,8 +204,9 @@ shielded again — and Renew runs for 15 seconds and can be refreshed any time. 
 combat window**, under the last-heal line and above `Mana saved`: the mana delta, the last spell, the party timers
 and `Mana saved / Heals cast` are one window, dragged and shown together. It answers both questions for the whole
 group: **every party member is always listed** (you included), **yourself first** and then the **same order as the
-game's own party frames** (`party1`, `party2`, ...; in a raid `raid1`, `raid2`, ... with you pulled to the top), so
-the table lines up with the frames you already read and never reshuffles while you heal.
+game's own party frames** (`party1`, `party2`, ...), so the table lines up with the frames you already read and
+never reshuffles while you heal. A **raid** has no table at all (a 25/40-man list is too big to read mid-fight): the
+window shows just the HUD numbers there.
 
 The window is **only visible in combat**, plus 10 s after a fight ends (the whole window lingers with the timers
 still running, then hides itself and a new fight brings it back); `/sph demo` bypasses that so you can preview it
@@ -267,9 +269,10 @@ Where the numbers come from:
   reads fine and the member is not in it — if the client hides group data in a fight (`IsInGroup`, `UnitName` or
   `GetNumGroupMembers` coming back secret) the list is kept instead of being emptied, and the party / raid unit
   tokens are probed so the portraits, class, role and click-to-target keep working.
-- Outside a group the addon switches itself off (that is what `/sph demo` is for), and in a raid the panel shows the
-  first 10 members in raid order. `/sph demo` draws the whole panel the way the live one looks, **your own row on
-  top** (your real name, class colour, role and portrait), then a sample shield and renew row to show the columns.
+- Outside a group the addon switches itself off (that is what `/sph demo` is for), and in a **raid** the timers
+  table is off entirely — the window keeps the HUD numbers, no rows and no per-member aura reads. `/sph demo`
+  still draws the whole panel the way the live one looks, **your own row on top** (your real name, class colour,
+  role and portrait), then a sample shield and renew row to show the columns.
 - The click buttons live on `UIParent` (only anchored to the rows): a frame with a secure child cannot be shown or
   hidden in combat, so the panel itself never parents them. Starting a fight no longer hides the windows either
   (only a running `/sph demo` is stopped), and the panel is redrawn as soon as combat begins.

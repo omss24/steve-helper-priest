@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.15.21
+
+- The **timers table is off in raids**: the combat window keeps the HUD numbers (mana delta, last heal, mana saved,
+  heals cast) and drops the per-member rows entirely - a 25/40-man list was truncated to 10 rows anyway and read as
+  noise mid-fight. The tracking stops with it (no per-member aura reads in a raid), and `/sph timers` says so;
+  `/sph demo` still previews the rows.
+
 ## 1.15.20
 
 - The **shield row highlight now runs on the shield's own expiry** instead of Weakened Soul: it is **gold** while

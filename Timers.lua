@@ -175,6 +175,17 @@ function Timers.IsRenewSpell(spellID)
 	return isSpell(spellID, RENEW_NAME, RENEW_RANKS, {})
 end
 
+-- A raid is too big for the timers table, so it stays off there: the combat
+-- window then shows the HUD numbers only (mana, last heal, mana saved).
+function Timers.InRaid()
+	local fn = rawget(_G, "IsInRaid")
+	if not fn then
+		return false
+	end
+	local ok, value = pcall(fn)
+	return ok and not ns.IsHidden(value) and value == true
+end
+
 local function unitName(unit)
 	local fn = rawget(_G, "UnitName")
 	if not fn then
@@ -675,6 +686,9 @@ function Timers.RefreshUnit(unit, updateInfo)
 	if type(unit) ~= "string" or ns.IsHidden(unit) then
 		return false
 	end
+	if Timers.InRaid() then
+		return false -- the timers table is off in a raid
+	end
 	local name = unitName(unit)
 	if not name then
 		return false
@@ -720,6 +734,9 @@ end
 
 -- Sync every member with its real auras and drop the ones that left the group.
 function Timers.Refresh()
+	if Timers.InRaid() then
+		return -- no rows in a raid: nothing to time
+	end
 	local now = GetTime()
 	if now - lastRefresh < REFRESH_INTERVAL then
 		return
@@ -837,6 +854,9 @@ end
 -- the game's party / raid frames, plus anyone still tracked when the client
 -- hides the group list.
 function Timers.Rows()
+	if Timers.InRaid() and not demo then
+		return {} -- the timers table is off in a raid
+	end
 	local now = GetTime()
 	local rows = {}
 	if demo then
@@ -988,6 +1008,9 @@ function Timers.Describe()
 		parts[#parts + 1] = ("%s renew=%s shield=%s"):format(tostring(row.name), renew, shield)
 	end
 	local listed = #parts > 0 and table.concat(parts, "; ") or "nobody in the group"
+	if Timers.InRaid() then
+		listed = "timers table off in a raid (the window shows the HUD numbers only)"
+	end
 	local aura
 	if readable and hidden then
 		aura = "partly readable"

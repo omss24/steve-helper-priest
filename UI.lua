@@ -915,6 +915,13 @@ function UI.UpdateTimerPanel()
 		end
 		return
 	end
+	-- no per-member rows in a raid (ns.Timers.InRaid): the window keeps the HUD
+	-- numbers only. /sph demo still draws its sample rows.
+	if ns.Timers and ns.Timers.InRaid and ns.Timers.InRaid()
+		and not (ns.Timers.InDemo and ns.Timers.InDemo()) then
+		UI.HideTimerPanel("raid")
+		return
+	end
 	local rows = ns.Timers and ns.Timers.Rows() or {}
 	if ns.Timers and ns.Timers.DebugOn and ns.Timers.DebugOn() then
 		ns.Timers.Debug(("panel: rows=%d %s"):format(#rows, ns.Timers.Snapshot()))
