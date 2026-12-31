@@ -117,7 +117,7 @@ Then `/reload` in game (or restart the client).
 | `/sph timers` (or `/sph shield`, `/sph ws`) | Show the Renew / shield timers per party member, the aura state, the last cast and the full tracked state |
 | `/sph debug` (or `/sph shieldlog`) | Print every timers panel refresh in chat - for bug reports (toggle) |
 | `/sph errors` | Show any Lua error the addon caught this session (also the last one saved) |
-| `/sph diag` | What the client lets the addon read (mana and health secret or plain, regen, instance) - for bug reports |
+| `/sph diag` | What the client lets the addon read (mana and health - hp, max, %, absorb, dead - secret or plain, regen, instance) - for bug reports |
 | `/sph run` | Show the last dungeon / raid report again |
 | `/sph reset` | Clear your records |
 | `/sph pos` | Put the window (and the dungeon/raid last-heal panel) back in its default place |

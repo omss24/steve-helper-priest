@@ -1389,8 +1389,18 @@ local function healthProbe(unit)
 		end
 		return show(value)
 	end
-	return ("%s hp=%s max=%s pct=%s"):format(tostring(unit), read("UnitHealth", unit),
-		read("UnitHealthMax", unit), read("UnitHealthPercent", unit, false))
+	-- UnitHealthPercent has two shapes in the wild: (unit, usePredicted, curve)
+	-- and (unit, curve); the first that answers is the one this client has
+	local function percent()
+		local value = read("UnitHealthPercent", unit, false)
+		if value == "error" then
+			value = read("UnitHealthPercent", unit)
+		end
+		return value
+	end
+	return ("%s hp=%s max=%s pct=%s absorb=%s dead=%s"):format(tostring(unit), read("UnitHealth", unit),
+		read("UnitHealthMax", unit), percent(), read("UnitGetTotalAbsorbs", unit),
+		read("UnitIsDeadOrGhost", unit))
 end
 
 -- UNIT_HEALTH: does the client tell us a party member's health changed, and is

@@ -5,7 +5,9 @@
 - **Health diagnostics for "who got hit"**: the addon now listens to `UNIT_HEALTH`, and with `/sph debug` on it
   writes the first 15 health events of each fight into the log with the unit and whether `UnitHealth`,
   `UnitHealthMax` and `UnitHealthPercent` come back plain or as `SECRET` values. `/sph diag` prints the same
-  readability line for you and a group member. Nothing else changed - the panel still does not use health.
+  readability line for you and a group member, now including the **absorb** (`UnitGetTotalAbsorbs`) and a
+  **dead** flag (`UnitIsDeadOrGhost`), and it handles both `UnitHealthPercent` shapes (`(unit, false, curve)` and
+  `(unit, curve)`). Nothing else changed - the panel still does not use health.
 
 ## 1.15.21
 
