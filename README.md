@@ -117,7 +117,7 @@ Then `/reload` in game (or restart the client).
 | `/sph timers` (or `/sph shield`, `/sph ws`) | Show the Renew / shield timers per party member, the aura state, the last cast and the full tracked state |
 | `/sph debug` (or `/sph shieldlog`) | Print every timers panel refresh in chat - for bug reports (toggle) |
 | `/sph errors` | Show any Lua error the addon caught this session (also the last one saved) |
-| `/sph diag` | What the client lets the addon read (mana secret or plain, regen, instance) - for bug reports |
+| `/sph diag` | What the client lets the addon read (mana and health secret or plain, regen, instance) - for bug reports |
 | `/sph run` | Show the last dungeon / raid report again |
 | `/sph reset` | Clear your records |
 | `/sph pos` | Put the window (and the dungeon/raid last-heal panel) back in its default place |
@@ -284,7 +284,9 @@ Where the numbers come from:
   tracked it says so in red without the toggle. The same lines (last 150, with a clock stamp) are kept in the saved
   variables as `StevePriestHelperDB.shieldLog`, so after a `/reload` they can be read straight from
   `WTF/Account/<account>/<realm>/<character>/SavedVariables/steve-priest-helper.lua` - nothing to copy by hand.
-  `/sph timers` prints the current state and how many log lines are saved.
+  `/sph timers` prints the current state and how many log lines are saved. `/sph debug` also writes the first 15
+  `UNIT_HEALTH` events of a fight (`health event party1 hp=... max=... pct=...`, a value shown as `SECRET` when the
+  client hides it), so one fight says whether a party member's health can be read at all in combat.
 
 ## Mana regen and the 5-second rule
 

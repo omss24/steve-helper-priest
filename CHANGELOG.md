@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.15.22
+
+- **Health diagnostics for "who got hit"**: the addon now listens to `UNIT_HEALTH`, and with `/sph debug` on it
+  writes the first 15 health events of each fight into the log with the unit and whether `UnitHealth`,
+  `UnitHealthMax` and `UnitHealthPercent` come back plain or as `SECRET` values. `/sph diag` prints the same
+  readability line for you and a group member. Nothing else changed - the panel still does not use health.
+
 ## 1.15.21
 
 - The **timers table is off in raids**: the combat window keeps the HUD numbers (mana delta, last heal, mana saved,

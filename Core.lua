@@ -1,5 +1,8 @@
 local ADDON_NAME, ns = ...
 
+-- how many UNIT_HEALTH events were written to the debug log this fight
+local healthEventsLogged = 0
+
 -- Same-cast guard: one heal cast can be reported twice, once for a hidden
 -- follow-up spell with the same name. No real second cast is that fast.
 local ECHO_WINDOW = 0.5
@@ -148,6 +151,7 @@ local function CastStats(st)
 end
 
 local function ResetCombatStats()
+	healthEventsLogged = 0
 	state.costs = 0
 	state.manaNow = nil
 	state.streak = 0
@@ -1247,7 +1251,7 @@ for _, event in ipairs({
 	"TRAIT_CONFIG_UPDATED", "ACTIVE_TALENT_GROUP_CHANGED", "SPELLS_CHANGED",
 	"PLAYER_SPECIALIZATION_CHANGED", "ACTIVE_PLAYER_SPECIALIZATION_CHANGED",
 	"PLAYER_TALENT_UPDATE", "CHARACTER_POINTS_CHANGED", "UNIT_AURA",
-	"UNIT_ABSORB_AMOUNT_CHANGED",
+	"UNIT_ABSORB_AMOUNT_CHANGED", "UNIT_HEALTH",
 }) do
 	pcall(events.RegisterEvent, events, event)
 end
@@ -1363,6 +1367,52 @@ local function printMeter()
 	end
 end
 
+-- Is a unit's health readable (a plain number) or a secret value right now?
+local function healthProbe(unit)
+	local function show(v)
+		if v == nil then
+			return "nil"
+		end
+		if ns.IsHidden(v) then
+			return "SECRET"
+		end
+		return tostring(v)
+	end
+	local function read(name, ...)
+		local fn = rawget(_G, name)
+		if not fn then
+			return "no-api"
+		end
+		local ok, value = pcall(fn, ...)
+		if not ok then
+			return "error"
+		end
+		return show(value)
+	end
+	return ("%s hp=%s max=%s pct=%s"):format(tostring(unit), read("UnitHealth", unit),
+		read("UnitHealthMax", unit), read("UnitHealthPercent", unit, false))
+end
+
+-- UNIT_HEALTH: does the client tell us a party member's health changed, and is
+-- the number readable? /sph debug writes the first few events into the log, so
+-- one fight answers whether "who got hit" can be tracked.
+function handlers.UNIT_HEALTH(unit)
+	if not state.enabled then
+		return
+	end
+	if type(unit) == "string" and unit ~= "player" and not unit:match("^party") and not unit:match("^raid") then
+		return
+	end
+	if not (ns.Timers and ns.Timers.DebugOn and ns.Timers.DebugOn()) then
+		return
+	end
+	if healthEventsLogged >= 15 then
+		return
+	end
+	healthEventsLogged = healthEventsLogged + 1
+	ns.Timers.Debug("health event " .. healthProbe(unit), true)
+end
+
 -- What the client lets addons read, for a bug report: mana (secret or plain),
 -- regen rates and the instance state. Never prints a secret value itself.
 local function printDiag()
@@ -1408,6 +1458,21 @@ local function printDiag()
 	Print(("diag: state inCombat=%s before=%s beforeText=%s after=%s afterText=%s"):format(
 		tostring(state.inCombat), show(state.manaBefore), show(state.manaBeforeText),
 		show(state.manaAfter), show(state.manaAfterText)))
+
+	-- health: readable (a plain number) or secret, for you and a group member
+	local probes = { "player" }
+	local exists = rawget(_G, "UnitExists")
+	for _, unit in ipairs({ "party1", "raid1" }) do
+		if exists then
+			local okEx, yes = pcall(exists, unit)
+			if okEx and not ns.IsHidden(yes) and yes == true then
+				probes[#probes + 1] = unit
+			end
+		end
+	end
+	for _, unit in ipairs(probes) do
+		Print("diag: health " .. healthProbe(unit))
+	end
 end
 
 SLASH_STEVEPRIESTHELPER1 = "/sph"
