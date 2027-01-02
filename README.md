@@ -389,9 +389,16 @@ Renew …) to keep the streak.
 | `Regen.lua` | Tracks the 5-second rule and the mana the fight regenerated |
 | `Run.lua` | Dungeon / raid run tracking and its report data |
 | `Mana.lua` | Reads the player's mana (plain numbers, or the secret curve reading) |
+| `Health.lua` | Character health for the row bars (plain numbers, or the secret curve reading) |
 | `Timers.lua` | Renew + Weakened Soul / Power Word: Shield timers for the whole party (own cast timers + real auras when readable) |
 | `UI.lua` | Combat HUD, after-combat report, animations |
 | `Util.lua` | Number formatting, hidden-value guard |
+
+Local patches for other addons (not part of this addon, kept here for safekeeping):
+
+| Folder | What it is |
+| --- | --- |
+| `patches/FMFManaPercent/` | Tiny addon for **Full Mana Forever**: switches its "Mana text" setting to *Both* so the mana label also shows the percentage (`45%   412 / 664`). It edits none of Full Mana Forever's files, so that addon's updates do not break it. Copy the folder into `Interface/AddOns/` to install; `/fmfpct` sets it again if you change the text back |
 
 ## Changelog
 

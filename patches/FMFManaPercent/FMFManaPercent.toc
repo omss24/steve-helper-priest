@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: Full Mana Forever - Mana %
+## Notes: Adds the mana percentage to the Full Mana Forever mana text ("45%   412 / 664"). It only switches Full Mana Forever's own "Mana text" setting to Both, so updating that addon never breaks it.
+## Author: Steve
+## Version: 1.0.0
+## Dependencies: FullManaForever
+## SavedVariables: FMFManaPercentDB
+
+FMFManaPercent.lua
