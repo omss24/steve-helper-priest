@@ -943,12 +943,11 @@ local function RunDemo()
 			end
 		end
 		ns.Timers.SetDemo({
-			{ name = selfName, unit = "player" },
-			-- Tank: shield still fresh on them; Mage: shield about to run out
-			-- (the bar turns hot orange in its last 3 s)
-			{ name = "Tank", renew = 12, shield = 8, shieldTime = 26, shieldUp = true,
+			-- hp is the sample health behind the row: green, yellow, red
+			{ name = selfName, unit = "player", hp = 0.85 },
+			{ name = "Tank", renew = 12, shield = 8, shieldTime = 26, shieldUp = true, hp = 0.45,
 				class = "WARRIOR", unit = "player", role = "TANK" },
-			{ name = "Mage", shieldTime = 2, shieldUp = true, class = "MAGE", unit = "player",
+			{ name = "Mage", shieldTime = 2, shieldUp = true, hp = 0.22, class = "MAGE", unit = "player",
 				role = "DAMAGER" },
 		})
 		ns.UI.UpdateTimerPanel()
@@ -1483,6 +1482,9 @@ local function printDiag()
 	end
 	for _, unit in ipairs(probes) do
 		Print("diag: health " .. healthProbe(unit))
+		if ns.Health and ns.Health.Describe then
+			Print("diag: healthbar " .. ns.Health.Describe(unit, 284))
+		end
 	end
 end
 

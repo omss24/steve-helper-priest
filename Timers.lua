@@ -857,6 +857,9 @@ end
 
 local function makeRow(name, unit, member, now)
 	local row = { name = name, unit = unit }
+	if ns.Health and unit then
+		row.hpPct = ns.Health.Percent(unit) -- nil in a fight: health is secret
+	end
 	if member then
 		if member.renew.untilAt > now then
 			row.renewLeft = member.renew.untilAt - now
@@ -917,6 +920,7 @@ function Timers.Rows()
 				shieldLeft = row.shield and (row.shield - age) or nil,
 				shieldTimeLeft = row.shieldTime and (row.shieldTime - age) or nil,
 				shieldUp = row.shieldUp == true,
+				hpPct = row.hp,
 				order = i,
 			}
 		end
@@ -977,6 +981,7 @@ function Timers.SetDemo(list)
 			shield = row.shield,
 			shieldTime = row.shieldTime,
 			shieldUp = row.shieldUp,
+			hp = row.hp,
 			unit = row.unit,
 			class = row.class,
 			role = row.role,

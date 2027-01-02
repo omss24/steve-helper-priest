@@ -694,6 +694,38 @@ local function classColor(classFile)
 	return WHITE
 end
 
+-- health bar colours (red under 30 %, yellow 30-60 %, green above)
+local HP_COLORS = {
+	{ 0.90, 0.25, 0.20 },
+	{ 0.92, 0.78, 0.22 },
+	{ 0.25, 0.80, 0.35 },
+}
+local HP_BAR_W = HUD_W - 16 -- the row is HUD_W - 24 wide and the bar starts 4 px left of it
+
+-- The health bar behind one row. Plain numbers when the client shows health; in
+-- a fight the values are the engine's secret answers (see Health.lua) and are
+-- handed to the setters as they are - never compared or checked in Lua.
+local function drawRowHealth(row, data)
+	local health = ns.Health
+	local bar = health and health.Bar and health.Bar(data.unit, data.hpPct, HP_BAR_W)
+	for band = 1, 3 do
+		local tex = row.hp[band]
+		if bar and bar.hasAlpha[band] then
+			pcall(tex.SetAlpha, tex, bar.alpha[band])
+			if bar.hasWidth then
+				if not pcall(tex.SetWidth, tex, bar.width) then
+					pcall(tex.SetWidth, tex, HP_BAR_W)
+				end
+			else
+				pcall(tex.SetWidth, tex, HP_BAR_W)
+			end
+			tex:Show()
+		elseif tex:IsShown() then
+			tex:Hide()
+		end
+	end
+end
+
 local TIMER_HEADER_SIZE = 16
 local TIMER_HEADER_Y = -90 -- the icon row sits under "Last heal", inside the HUD
 local RENEW_ICON_FILE = "Interface\\Icons\\Spell_Holy_Renew"
@@ -747,13 +779,20 @@ buildTimerRows = function()
 		row:SetSize(HUD_W - 24, 16)
 		row:SetPoint("TOPLEFT", 12, TIMER_ROW_TOP - (i - 1) * TIMER_ROW_STEP)
 
-		-- gold bar behind the row while the debuff or the shield is on that character
-		row.bg = row:CreateTexture(nil, "BACKGROUND")
-		row.bg:SetPoint("LEFT", -4, 0)
-		row.bg:SetPoint("RIGHT", 4, 0)
-		row.bg:SetHeight(16)
-		row.bg:SetColorTexture(1, 0.82, 0.20, 0.20)
-		row.bg:Hide()
+		-- the health bar behind the row: one texture per colour band (red, yellow,
+		-- green) so the engine can pick the colour even when health is secret
+		row.hp = {}
+		for band = 1, 3 do
+			local tex = row:CreateTexture(nil, "BACKGROUND")
+			tex:SetPoint("LEFT", -4, 0)
+			tex:SetHeight(16)
+			tex:SetWidth(0)
+			local c = HP_COLORS[band]
+			tex:SetColorTexture(c[1], c[2], c[3], 1)
+			tex:SetAlpha(0)
+			tex:Hide()
+			row.hp[band] = tex
+		end
 
 		-- the character's portrait, then the class icon next to the name
 		row.portrait = row:CreateTexture(nil, "ARTWORK")
@@ -974,29 +1013,18 @@ function UI.UpdateTimerPanel()
 				row.renew:SetText("-")
 				setColor(row.renew, MUTED)
 			end
-			-- SHIELD: seconds until it can be used again (Weakened Soul), or READY.
-			-- The bar behind the row means the shield really is on them, and runs
-			-- on the shield's own time left: gold, hotter orange in its last 3 s,
-			-- gone the moment the absorb is used up or the timer runs out.
+			-- SHIELD: seconds until it can be used again (Weakened Soul), or READY
+			-- - blue while the shield itself is still on them (the absorb outlasts
+			-- the debuff), green once it is really gone.
 			if data.shieldLeft then
 				local secs = math.ceil(data.shieldLeft)
 				row.value:SetText(("%ds"):format(secs))
 				setColor(row.value, secs <= 3 and GOLD or WHITE)
 			else
 				row.value:SetText("READY")
-				setColor(row.value, GREEN)
+				setColor(row.value, data.shieldUp and BLUE or GREEN)
 			end
-			local shieldSecs = data.shieldUp and data.shieldTimeLeft and math.ceil(data.shieldTimeLeft)
-			if shieldSecs then
-				if shieldSecs <= 3 then
-					row.bg:SetColorTexture(1, 0.55, 0.25, 0.34)
-				else
-					row.bg:SetColorTexture(1, 0.82, 0.20, 0.20)
-				end
-				row.bg:Show()
-			else
-				row.bg:Hide()
-			end
+			drawRowHealth(row, data)
 			row:Show()
 			-- the click target is a bonus: whatever happens to it, the row stays drawn
 			local okClick, err = pcall(function()

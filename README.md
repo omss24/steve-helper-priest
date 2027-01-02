@@ -76,14 +76,13 @@ mana the fight regenerated and how much mana you had before and after.
   Power Word: Shield):
   - `RENEW` — seconds left on your Renew on that character (`12s` in green, gold in the last 3 s), or `-` when they
     do not have it.
-  - `SHIELD` — seconds until you can shield them again (`8s` in white, gold in the last 3 s), or a green `READY`
-    the moment Weakened Soul drops.
-  The row of anyone who is currently **carrying your shield** is highlighted behind it, and the bar runs on the
-  **shield's own time left**: **gold** while the absorb still has time, **hotter orange** in its last 3 s, and gone
-  the moment the shield is used up by damage or expires. The `SHIELD` column is separate — that one counts
-  **Weakened Soul** down to `READY`. It shows **in combat** and for the 10 s the window stays up after a fight ends, so you
-  can see your last renews and shields drop. In a **raid** the table lists only the people you can watch — **you,
-  the tanks and the healers always**, everyone else **only while a Renew or shield timer is running on them**.
+  - `SHIELD` — seconds until you can shield them again (`8s` in white, gold in the last 3 s), or `READY` — in
+    **blue** while the shield itself is still on them (the absorb outlasts Weakened Soul), green once it is gone.
+  Behind each row runs a **health bar**: the width is the character's health and the colour is the status —
+  **green** above 60 %, **yellow** 30-60 %, **red** under 30 %. It shows **in combat** and for the 10 s the window
+  stays up after a fight ends, so you can follow the group's health while you heal. In a **raid** the table lists
+  only the people you can watch — **you, the tanks and the healers always**, everyone else **only while a Renew or
+  shield timer is running on them**.
 - **Large numbers are shortened** the way the game's own UI does: `980` stays `980`, then `1k`, `1.5k`,
   `12.8k`, `2.3m` — in the HUD, the combat and run reports, and the chat lines.
 - Keeps **per-character records**: best streak, best mana saved in one fight, lifetime mana saved, fights, best
@@ -222,12 +221,16 @@ by the spell icon (`Spell_Holy_Renew`, `Spell_Holy_PowerWordShield`, or whatever
 the spell):
 
 - `RENEW` — `12s` in green (gold in the last 3 seconds) while your Renew is on them, or `-`.
-- `SHIELD` — `8s` in white (gold in the last 3 seconds) until Weakened Soul drops, or a green `READY`.
+- `SHIELD` — `8s` in white (gold in the last 3 seconds) until Weakened Soul drops, or `READY` - **blue** while the
+  shield is still up on them (absorb outlasts the debuff), green once it is really gone.
 
-The bar behind a row means **your shield is on that character** and it follows the **shield's own timer**
-(`Power Word: Shield`'s aura, or your cast timer where the client hides it): **gold**, hotter orange in its last
-3 s. It does not wait for Weakened Soul: as soon as the shield is **eaten by damage** or its time runs out the bar
-is gone, while the `SHIELD` column keeps counting down the Weakened Soul you still have to wait for.
+**The health bar behind a row** is the character's health: it runs from the left edge as wide as the health is
+and colours the status - **green** above 60 %, **yellow** 30-60 %, **red** under 30 %. Where the client lets
+addons read health (out of combat) the numbers come straight from `UnitHealth` / `UnitHealthMax`; in a fight
+health is a **secret value** the addon cannot read, so the engine does the comparison instead: `UnitHealthPercent`
+with a `C_CurveUtil` curve (`Health.lua`) returns a secret width (a linear curve 0..1 -> 0..bar width) and a
+secret alpha per colour band (three step curves), which go straight into `SetWidth` / `SetAlpha`. If the client
+answers neither way the row is simply plain - nothing is guessed.
 
 **Click a row to target that character.** The click goes through a secure target button (one per group member,
 bound out of combat), so it also works inside a fight, where the game blocks addon targeting. Hovering a row shows
@@ -254,15 +257,15 @@ Where the numbers come from:
   combat), so a bounce could only be guessed from the cast you made - a row that sat on the wrong member for the
   whole fight. Prayer of Mending is still counted as one of your heals (mana, streak and the report), it just has
   no timer column.
-- **The shield eaten by damage**: the aura going away is the first sign (it drops the highlight in the same
-  moment). Where the client hides auras — a boss fight — the addon reads `UnitGetTotalAbsorbs` instead and drops
-  the highlight as soon as the absorb it reports is used up (`UNIT_ABSORB_AMOUNT_CHANGED`), instead of keeping it
-  up for the rest of the 30 s cast timer. If the client will not report the absorb either, no highlight is guessed:
-  the columns keep working off the cast timers.
+- **The shield eaten by damage**: the aura going away is the first sign (it is gone from the shield state in the
+  same moment, which is what the blue/green `READY` says). Where the client hides auras — a boss fight — the addon
+  reads `UnitGetTotalAbsorbs` instead and drops the shield as soon as the absorb it reports is used up
+  (`UNIT_ABSORB_AMOUNT_CHANGED`), instead of keeping it up for the rest of the 30 s cast timer. If the client will
+  not report the absorb either, nothing is guessed: the columns keep working off the cast timers.
 - **Boss fights / PvP**: Forever hands auras out as **secret values** there - every read comes back secret, aura or
   not, so the addon cannot tell from the aura whether it is there, and the `UNIT_AURA` update list comes back
-  without readable names as well. The panel then runs off your own cast timers (the shield highlight is held for
-  the 30 s the shield can last) and snaps to the real auras the moment the fight is over.
+  without readable names as well. The panel then runs off your own cast timers (the shield state is held for the
+  30 s the shield can last) and snaps to the real auras the moment the fight is over.
   `/sph timers` prints the current rows, per member, and whether auras are readable right now.
 - The rows keep the party frame order the whole fight (a row that turns `READY` or loses its Renew keeps its place
   instead of jumping up), so the panel does not reshuffle while you heal.

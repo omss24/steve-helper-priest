@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.17.0
+
+- **The row highlight is now a health bar**: the bar behind each row shows the character's health (width = health)
+  coloured by status - **green** above 60 %, **yellow** 30-60 %, **red** under 30 %. It replaces the gold/orange
+  shield-duration highlight, which said little.
+- Health is read as plain numbers where the client shows it (`UnitHealth` / `UnitHealthMax`, out of combat). In a
+  fight health is a **secret value**, so `Health.lua` lets the engine compare it: `UnitHealthPercent` with a
+  `C_CurveUtil` curve returns a secret bar width (linear curve) and a secret alpha per colour band (three step
+  curves), passed straight into `SetWidth` / `SetAlpha`. When the client answers neither way the row stays plain
+  and nothing is guessed.
+- The **shield** is still readable in the `SHIELD` column: `READY` turns **blue** while the shield is still on
+  them (absorb outlasts Weakened Soul), green once it is really gone.
+- `/sph diag` adds a `healthbar <unit> pct=... bar=plain|curves|none` line, and `/sph demo` shows a green, a yellow
+  and a red sample bar.
+
 ## 1.16.0
 
 - **The timers table is back in raids, filtered**: instead of 25/40 rows it lists **you, the tanks and the healers

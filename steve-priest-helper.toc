@@ -2,7 +2,7 @@
 ## Title: Steve Priest Helper
 ## Notes: Priest helper for World of Warcraft: Forever: last heal, live mana in combat, a party/raid timers panel (Renew and Power Word: Shield / Weakened Soul; in a raid filtered to you, the tanks, the healers and anyone with a timer), a between-pulls last-heal panel in dungeons and raids, a combat report with mana before/after, healing breakdown and mana regen, and a dungeon/raid report (fights, run time, total healing, top heal, max streak, mana saved, avg mana).
 ## Author: Steve
-## Version: 1.16.0
+## Version: 1.17.0
 ## SavedVariablesPerCharacter: StevePriestHelperDB
 
 Util.lua
@@ -11,6 +11,7 @@ Talent.lua
 Meter.lua
 Regen.lua
 Mana.lua
+Health.lua
 Timers.lua
 Run.lua
 UI.lua
