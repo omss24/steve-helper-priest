@@ -175,8 +175,7 @@ function Timers.IsRenewSpell(spellID)
 	return isSpell(spellID, RENEW_NAME, RENEW_RANKS, {})
 end
 
--- A raid is too big for the timers table, so it stays off there: the combat
--- window then shows the HUD numbers only (mana, last heal, mana saved).
+-- In a raid the panel only keeps the members you can watch (see watchedInRaid).
 function Timers.InRaid()
 	local fn = rawget(_G, "IsInRaid")
 	if not fn then
@@ -185,6 +184,25 @@ function Timers.InRaid()
 	local ok, value = pcall(fn)
 	return ok and not ns.IsHidden(value) and value == true
 end
+
+-- The role the game gave a unit: "TANK" / "HEALER" / "DAMAGER", or nil when it
+-- has none assigned ("NONE") or the client hides it (a fight).
+local function unitRoleName(unit)
+	local fn = rawget(_G, "UnitGroupRolesAssigned")
+	if not fn or not unit then
+		return nil
+	end
+	local ok, role = pcall(fn, unit)
+	if not ok or ns.IsHidden(role) or type(role) ~= "string" then
+		return nil
+	end
+	if role == "TANK" or role == "HEALER" or role == "DAMAGER" then
+		return role
+	end
+	return nil
+end
+
+local isPlayerUnit -- forward: the real one is down by the row order
 
 local function unitName(unit)
 	local fn = rawget(_G, "UnitName")
@@ -458,6 +476,30 @@ local function memberFor(name, unit)
 	return member
 end
 
+-- Something is running on that member: Renew, the shield or Weakened Soul.
+local function hasTimer(member, now)
+	return member ~= nil and (member.renew.untilAt > now or member.shield.untilAt > now
+		or member.ws.untilAt > now)
+end
+
+-- In a raid the panel keeps only the members you can actually watch: you, the
+-- tanks and the healers, plus anyone else (a damage dealer, or a member with no
+-- role assigned) while a Renew or shield timer is running on them. Everything
+-- else is left out, so a 25/40-man raid does not flood the rows.
+local function watchedInRaid(unit, member, now)
+	local role = member and member.role
+	if not role and unit then
+		role = unitRoleName(unit)
+	end
+	if role == "TANK" or role == "HEALER" then
+		return true
+	end
+	if unit and isPlayerUnit(unit) then
+		return true
+	end
+	return hasTimer(member, now)
+end
+
 -- One effect against its real aura: the aura sets the timer when the client
 -- shows it, our own cast timer stands when the client hides it. Returns the
 -- state the aura reported ("present" / "absent" / "unknown").
@@ -558,6 +600,10 @@ end
 -- One member against its real auras.
 local function syncMember(name, unit, now)
 	local member = memberFor(name, unit)
+	local role = unitRoleName(unit)
+	if role then
+		member.role = role -- cached: a fight hides the role
+	end
 	local inside, rangeKnown = inRange(unit)
 
 	local renewState = syncEffect(member.renew, unit, now, RENEW_NAME, "HELPFUL", inside, rangeKnown)
@@ -686,14 +732,14 @@ function Timers.RefreshUnit(unit, updateInfo)
 	if type(unit) ~= "string" or ns.IsHidden(unit) then
 		return false
 	end
-	if Timers.InRaid() then
-		return false -- the timers table is off in a raid
-	end
 	local name = unitName(unit)
 	if not name then
 		return false
 	end
 	local now = GetTime()
+	if Timers.InRaid() and not watchedInRaid(unit, members[name], now) then
+		return false -- a raid member with nothing to show: not read at all
+	end
 	if type(updateInfo) == "table" or updateInfo ~= nil then
 		local added = auraListNames(updateInfo and updateInfo.addedAuras)
 		local updated = auraListNames(updateInfo and updateInfo.updatedAuras)
@@ -706,6 +752,7 @@ function Timers.RefreshUnit(unit, updateInfo)
 		end
 	end
 	syncMember(name, unit, now)
+	return true
 end
 
 -- The absorb on a unit changed (UNIT_ABSORB_AMOUNT_CHANGED): if we think a
@@ -734,9 +781,6 @@ end
 
 -- Sync every member with its real auras and drop the ones that left the group.
 function Timers.Refresh()
-	if Timers.InRaid() then
-		return -- no rows in a raid: nothing to time
-	end
 	local now = GetTime()
 	if now - lastRefresh < REFRESH_INTERVAL then
 		return
@@ -775,8 +819,12 @@ function Timers.Refresh()
 			end
 		end
 	end
+	local raid = Timers.InRaid()
 	for _, name in ipairs(names) do
-		syncMember(name, unitOf[name], now)
+		local unit = unitOf[name]
+		if not raid or watchedInRaid(unit, members[name], now) then
+			syncMember(name, unit, now)
+		end
 	end
 end
 
@@ -824,7 +872,7 @@ local function makeRow(name, unit, member, now)
 	return row
 end
 
-local function isPlayerUnit(unit)
+isPlayerUnit = function(unit)
 	local fn = rawget(_G, "UnitIsUnit")
 	if not fn then
 		return unit == "player"
@@ -854,10 +902,8 @@ end
 -- the game's party / raid frames, plus anyone still tracked when the client
 -- hides the group list.
 function Timers.Rows()
-	if Timers.InRaid() and not demo then
-		return {} -- the timers table is off in a raid
-	end
 	local now = GetTime()
+	local raid = Timers.InRaid() and not demo
 	local rows = {}
 	if demo then
 		for i, row in ipairs(demo) do
@@ -885,6 +931,19 @@ function Timers.Rows()
 			if not listed[name] then
 				rows[#rows + 1] = makeRow(name, member.unit, member, now)
 			end
+		end
+		if raid then
+			local kept = {}
+			for _, row in ipairs(rows) do
+				local member = members[row.name]
+				if member and not member.role then
+					member.role = unitRoleName(row.unit) -- learn it for the next tick
+				end
+				if watchedInRaid(row.unit, member, now) then
+					kept[#kept + 1] = row
+				end
+			end
+			rows = kept
 		end
 		for _, row in ipairs(rows) do
 			row.order = unitOrder(row.unit)
@@ -1009,7 +1068,7 @@ function Timers.Describe()
 	end
 	local listed = #parts > 0 and table.concat(parts, "; ") or "nobody in the group"
 	if Timers.InRaid() then
-		listed = "timers table off in a raid (the window shows the HUD numbers only)"
+		listed = listed .. " [raid: tanks and healers always, the rest only with a Renew or shield timer]"
 	end
 	local aura
 	if readable and hidden then

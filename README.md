@@ -82,8 +82,8 @@ mana the fight regenerated and how much mana you had before and after.
   **shield's own time left**: **gold** while the absorb still has time, **hotter orange** in its last 3 s, and gone
   the moment the shield is used up by damage or expires. The `SHIELD` column is separate — that one counts
   **Weakened Soul** down to `READY`. It shows **in combat** and for the 10 s the window stays up after a fight ends, so you
-  can see your last renews and shields drop. In a **raid** the table is off — the window keeps the HUD numbers
-  (mana, last heal, mana saved) and drops the rows.
+  can see your last renews and shields drop. In a **raid** the table lists only the people you can watch — **you,
+  the tanks and the healers always**, everyone else **only while a Renew or shield timer is running on them**.
 - **Large numbers are shortened** the way the game's own UI does: `980` stays `980`, then `1k`, `1.5k`,
   `12.8k`, `2.3m` — in the HUD, the combat and run reports, and the chat lines.
 - Keeps **per-character records**: best streak, best mana saved in one fight, lifetime mana saved, fights, best
@@ -205,8 +205,11 @@ combat window**, under the last-heal line and above `Mana saved`: the mana delta
 and `Mana saved / Heals cast` are one window, dragged and shown together. It answers both questions for the whole
 group: **every party member is always listed** (you included), **yourself first** and then the **same order as the
 game's own party frames** (`party1`, `party2`, ...), so the table lines up with the frames you already read and
-never reshuffles while you heal. A **raid** has no table at all (a 25/40-man list is too big to read mid-fight): the
-window shows just the HUD numbers there.
+never reshuffles while you heal. In a **raid** the list is filtered instead of showing 25/40 rows: **you, the tanks
+and the healers are always listed**, and **everyone else only while a Renew or shield timer is running on them**
+(a damage dealer with nothing on them is not read at all, and the row drops again when the timer ends). The role
+comes from `UnitGroupRolesAssigned` (`TANK` / `HEALER` / `DAMAGER`) and is cached, so a fight (where the client can
+hide it) does not lose the list; a member with no role assigned is treated like a damage dealer.
 
 The window is **only visible in combat**, plus 10 s after a fight ends (the whole window lingers with the timers
 still running, then hides itself and a new fight brings it back); `/sph demo` bypasses that so you can preview it
@@ -269,10 +272,11 @@ Where the numbers come from:
   reads fine and the member is not in it — if the client hides group data in a fight (`IsInGroup`, `UnitName` or
   `GetNumGroupMembers` coming back secret) the list is kept instead of being emptied, and the party / raid unit
   tokens are probed so the portraits, class, role and click-to-target keep working.
-- Outside a group the addon switches itself off (that is what `/sph demo` is for), and in a **raid** the timers
-  table is off entirely — the window keeps the HUD numbers, no rows and no per-member aura reads. `/sph demo`
-  still draws the whole panel the way the live one looks, **your own row on top** (your real name, class colour,
-  role and portrait), then a sample shield and renew row to show the columns.
+- Outside a group the addon switches itself off (that is what `/sph demo` is for). In a **raid** the rows are
+  filtered (you, tanks and healers always; everyone else only with a Renew or shield timer), up to **20 rows**
+  instead of 10, and the members the panel does not show are not read at all. `/sph demo` still draws the whole
+  panel the way the live one looks, **your own row on top** (your real name, class colour, role and portrait),
+  then a sample shield and renew row to show the columns.
 - The click buttons live on `UIParent` (only anchored to the rows): a frame with a secure child cannot be shown or
   hidden in combat, so the panel itself never parents them. Starting a fight no longer hides the windows either
   (only a running `/sph demo` is stopped), and the panel is redrawn as soon as combat begins.

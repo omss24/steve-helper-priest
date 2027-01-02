@@ -646,7 +646,7 @@ end
 -- ---------------------------------------------------------------------------
 
 local TIMER_ROW_STEP = 18
-local TIMER_MAX_ROWS = 10
+local TIMER_MAX_ROWS = 20 -- enough for a filtered raid list (tanks, healers, active dps)
 local TIMER_ROW_TOP = -112 -- first row, right under the last-heal line of the HUD
 local TIMER_RENEW_OFFSET = -80 -- Renew sits this far left of the Shield column
 local CLASS_ICONS = "Interface\\TargetingFrame\\UI-Classes-Circles"
@@ -913,13 +913,6 @@ function UI.UpdateTimerPanel()
 		if hud and hud:IsShown() and not playerInCombat() then
 			UI.HideHud() -- the linger is over: the whole window fades out
 		end
-		return
-	end
-	-- no per-member rows in a raid (ns.Timers.InRaid): the window keeps the HUD
-	-- numbers only. /sph demo still draws its sample rows.
-	if ns.Timers and ns.Timers.InRaid and ns.Timers.InRaid()
-		and not (ns.Timers.InDemo and ns.Timers.InDemo()) then
-		UI.HideTimerPanel("raid")
 		return
 	end
 	local rows = ns.Timers and ns.Timers.Rows() or {}

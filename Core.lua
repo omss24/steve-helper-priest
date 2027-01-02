@@ -1122,8 +1122,9 @@ function handlers.UNIT_AURA(unit, updateInfo)
 	if type(unit) == "string" and unit ~= "player" and not unit:match("^party") and not unit:match("^raid") then
 		return
 	end
-	ns.Timers.RefreshUnit(unit, updateInfo) -- just that member: no waiting for the next tick
-	if ns.UI and ns.UI.UpdateTimerPanel then
+	-- just that member: no waiting for the next tick (in a raid a member the
+	-- panel does not show is not read, and then nothing is redrawn)
+	if ns.Timers.RefreshUnit(unit, updateInfo) and ns.UI and ns.UI.UpdateTimerPanel then
 		ns.UI.UpdateTimerPanel()
 	end
 end

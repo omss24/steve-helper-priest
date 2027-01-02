@@ -1,13 +1,29 @@
 # Changelog
 
+## 1.16.0
+
+- **The timers table is back in raids, filtered**: instead of 25/40 rows it lists **you, the tanks and the healers
+  always**, and **everyone else only while a Renew or shield timer is running on them** (a damage dealer with
+  nothing on them is not read at all, and their row drops again when the timer runs out). The role comes from
+  `UnitGroupRolesAssigned` and is cached per member, so a fight where the client hides it keeps the list; a member
+  with no role assigned (`NONE`) is treated like a damage dealer.
+- Raid rows are capped at **20** instead of 10 (`TIMER_MAX_ROWS`), so a filtered 25/40-man list fits.
+- `UNIT_AURA` only repaints the panel when the tracker actually synced that member, and skipped raid members are
+  never read (`Refresh` / `RefreshUnit` / `Rows` use the same filter, `NoteAbsorb` unchanged), so a raid does far
+  less work per second than the old party code did per member.
+
+## 1.15.23
+
+- `/sph diag` and the `/sph debug` health events now also print the **absorb** (`UnitGetTotalAbsorbs`) and a
+  **dead** flag (`UnitIsDeadOrGhost`), and the percent probe tries both `UnitHealthPercent` shapes this client may
+  have (`(unit, false, curve)` and `(unit, curve)`).
+
 ## 1.15.22
 
 - **Health diagnostics for "who got hit"**: the addon now listens to `UNIT_HEALTH`, and with `/sph debug` on it
   writes the first 15 health events of each fight into the log with the unit and whether `UnitHealth`,
   `UnitHealthMax` and `UnitHealthPercent` come back plain or as `SECRET` values. `/sph diag` prints the same
-  readability line for you and a group member, now including the **absorb** (`UnitGetTotalAbsorbs`) and a
-  **dead** flag (`UnitIsDeadOrGhost`), and it handles both `UnitHealthPercent` shapes (`(unit, false, curve)` and
-  `(unit, curve)`). Nothing else changed - the panel still does not use health.
+  readability line for you and a group member. Nothing else changed - the panel still does not use health.
 
 ## 1.15.21
 
